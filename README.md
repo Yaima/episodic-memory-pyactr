@@ -49,9 +49,9 @@ In word-meaning priming studies, people hear a sentence that uses an ambiguous w
 
 | Delay | People | Lexicon only | Episodes tried first | Episodes compete with lexicon |
 |---|---|---|---|---|
-| 1 min | 15.0 | 37.5 | 79.8 | 39.5 |
-| 20 min | 8.2 | 15.7 | 79.6 | 17.5 |
-| 40 min | 7.8 | 12.2 | 78.8 | 13.2 |
+| 1 min | 15 | 37.5 | 79.8 | 39.5 |
+| 20 min | 8 | 15.7 | 79.6 | 17.5 |
+| 40 min | 8 | 12.2 | 78.8 | 13.2 |
 | 15 min | 2 to 10 | 18.8 | 74.6 | 18.7 |
 | 2 h | 1 (awake), 4 (slept) | 8.4 | 68.4 | 9.3 |
 | 12 h | 2 (awake), 8 (slept) | 4.6 | 17.5 | 4.1 |
