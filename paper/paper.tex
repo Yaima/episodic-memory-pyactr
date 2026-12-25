@@ -20,7 +20,7 @@ yaima@gatech.edu}}
 \maketitle
 
 \begin{abstract}
-This study explores how episodic memory affects an ACT-R agent, implemented in pyactr, that interprets nouns whose meaning depends on context. It replaces an earlier version whose results, a 45\% speedup with 100\% accuracy, were caused by implementation errors. In the corrected experiment the agent sees a word and a context label, answers from memory, and receives feedback. Over 200 simulated runs per condition, episodic memory raised meaning accuracy on ambiguous words from 0.321 to 0.881, and slowed responses from 0.118~s to 0.217~s of simulated time. The gain appeared only after a word had been seen in the same context, and it disappeared when episodes were retrieved without a context cue. When general knowledge could also use context, through spreading activation, episodic memory still helped at a published association strength (0.909 against 0.512), but its benefit shrank to zero as associations grew stronger. In this model, episodic memory trades time for accuracy, and it matters most where general knowledge does not already settle the meaning. A comparison with published word-meaning priming results showed the limits of this mechanism: trying episodes first predicted about 80 points of priming one minute after a single exposure, where people showed 15.
+This study explores how episodic memory affects an ACT-R agent, implemented in pyactr, that interprets nouns whose meaning depends on context. It replaces an earlier version whose results, a 45\% speedup with 100\% accuracy, were caused by implementation errors. In the corrected experiment the agent sees a word and a context label, answers from memory, and receives feedback. Over 200 simulated runs per condition, episodic memory raised meaning accuracy on ambiguous words from 0.321 to 0.881, and slowed responses from 0.118~s to 0.217~s of simulated time. The gain appeared only after a word had been seen in the same context, and it disappeared when episodes were retrieved without a context cue. When general knowledge could also use context, through spreading activation, episodic memory still helped at a published association strength (0.909 against 0.512), but its benefit shrank to zero as associations grew stronger. In this model, episodic memory trades time for accuracy, and it matters most where general knowledge does not already settle the meaning. A comparison with published word-meaning priming results showed the limits of this mechanism: trying episodes first predicted about 80 points of priming one minute after a single exposure, where people showed 15. A model that gave each experience a small weight within general knowledge did better. Fitted to two studies, its predictions for a third were within about 2 points for single and spaced exposures, but it wrongly predicted a benefit from massed repetition.
 \end{abstract}
 
 \section{Introduction}
@@ -33,7 +33,8 @@ The contributions are:
 \item an episodic memory for pyactr made of ordinary declarative chunks, so that ACT-R's own equations govern its retrieval;
 \item an experiment in which the agent is never given the answer, with a control that removes the context cue;
 \item a comparison with spreading activation, the mechanism ACT-R already has for context effects;
-\item a test against published human results on word-meaning priming.
+\item a test against published human results on word-meaning priming;
+\item models that weigh an experience against general knowledge, with predictions fixed before the test results were read.
 \end{itemize}
 
 \section{Background and Core Concepts}
@@ -48,6 +49,9 @@ In Logan's instance theory, each encounter with a stimulus is stored separately,
 
 \subsection{Episodic Memory and Word Meaning}
 Recent experience with one meaning of an ambiguous word makes that meaning more available later~\cite{rodd2013}. Whether this effect is episodic is debated. Rodd et al.\ argued against an episodic account, because priming did not depend on hearing the same speaker again~\cite{rodd2013,rodd2016}. Gaskell et al.\ proposed instead that each encounter temporarily binds the word to its context, as a source of knowledge alongside the lexicon~\cite{gaskell2019}. The episodes modelled here resemble that proposal, but the model does not settle the debate.
+
+\subsection{Related Models}
+Episodic memory has been added to cognitive architectures before. Nuxoll and Laird built a general episodic memory for Soar~\cite{nuxoll2012}. In ACT-R, Ceballos et al.\ modelled how people select the meaning of homographs, explaining individual differences by reinforcement learning~\cite{ceballos2020}. Rodd et al.\ described word-meaning priming within a connectionist account, in which recent exposure strengthens the links between a word's form and its meaning~\cite{rodd2013}. Our literature search was not systematic. It found no ACT-R model of word-meaning priming.
 
 \section{Model Design}
 
@@ -224,12 +228,50 @@ Error & & 10.7 & 58.5 & 11.2 \\
 
 No model matched people at the standard parameters (Table~\ref{tab:human}, Fig.~\ref{fig:human}). Trying episodes first predicted 75 to 80 points of priming within the first hour, against 2 to 15 in people. Its error was at least 33 points at all 36 combinations of $\tau$, $s$ (0.1, 0.25, 0.4, 0.5) and $d$ tested. The other two models had the right direction, with priming that fades within hours, but in the first hour it was about 1.5 to 3 times as strong as in people. Their errors (10.7 and 11.2) were larger than that of predicting no priming at all (7.5). They fell to 3.6 with slower decay ($d=0.4$), but that value was found by looking at the human data, so it is not a test of the models. Letting episodes compete added almost nothing to the lexicon alone. No model has a mechanism for sleep, so none can explain why priming lasted in people who slept soon after the sentence.
 
+\subsection{Weighing Experience Against Knowledge}
+The previous comparison shows that one experience should count for less. We therefore built three models, each with one free number that limits its influence:
+\begin{itemize}
+\item \textbf{Weighted traces}: each sentence adds a trace of weight $w$ to the lexical entry, so that $B_i = \ln(e^{P_i} + w\sum_j t_j^{-d})$. There is no separate episode.
+\item \textbf{Spacing-dependent decay}: the same, but the decay of each trace is $0.217e^{m} + 0.177$, where $m$ is the activation when the trace is laid down. This is the spacing model of Pavlik and Anderson~\cite{pavlik2005}, with their values as reported by Paik~\cite{paik2011}.
+\item \textbf{Episodes consulted sometimes}: the sentence leaves the lexicon unchanged and is stored as an episode, which the agent consults first with probability $m$.
+\end{itemize}
+
+The free number was fitted to the 15 human values of Table~\ref{tab:human}. The models were then tested on Experiments 2 and 3 of Betts et al.~\cite{betts2018}, which used the same 88 words and varied how often, and how closely together, a word was met. The predictions were saved in the project repository before the results of that study were read. Its abstract had been read, so it was known that spaced but not massed repetition had increased priming. The models were not changed afterwards. Only the unprimed rate of the test study (0.21) was then used, as before.
+
+\begin{table}[t]
+\caption{Priming in Percentage Points on the Unseen Study of Betts et al.~\cite{betts2018}}
+\label{tab:weighing}
+\centering
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Condition & People & Weighted & Spacing & Consulted & Constant \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Experiment 2}} \\
+One, early & 5 & 5.1 & 6.8 & 7.1 & 6.5 \\
+One, late & 5 & 6.8 & 7.5 & 7.1 & 6.5 \\
+Three spaced & 13 & 14.7 & 16.2 & 7.1 & 6.5 \\
+\multicolumn{6}{@{}l}{\emph{Experiment 3}} \\
+One & 6 & 5.7 & 7.0 & 7.1 & 6.5 \\
+Three massed & 7 & 14.2 & 15.8 & 7.1 & 6.5 \\
+Three spaced & 12 & 14.2 & 16.0 & 7.1 & 6.5 \\
+\midrule
+Fitted value & & 0.28 & 0.04 & 0.09 & 6.5 \\
+Error, fitting & & 3.9 & 3.3 & 4.4 & 3.7 \\
+Error, test & & 3.2 & 4.4 & 3.4 & 3.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:weighing} gives the results. ``Constant'' predicts the mean priming of the fitting studies everywhere. The weighted model predicted single and spaced exposures to within 2.2 points, including the gain from three spaced sentences. It failed for massed repetition, where it predicted 14.2 points and people showed 7. The spacing-dependent model did not correct this, because, with its small fitted weight, one sentence barely raised the activation on which the decay of the next depends. The third model could not predict any gain from repetition, since a recent episode is almost always retrieved after one exposure.
+
+The weighted model had the lowest test error, but its lead over constant priming was small (3.2 against 3.6), and constant priming fitted the first two studies slightly better. Its advantage is in the pattern, not in the overall error.
+
 \section{Discussion}
 In this model episodic memory makes the agent more accurate and slower. The earlier claim of a speedup is reversed. The cost follows from ACT-R's serial retrieval: searching for an episode before the lexicon adds time whenever the search fails, and an old episode is slow to retrieve. A model in which retrieval races against other processing, as in instance theory~\cite{logan1988}, might not show this cost. Rickard's results, however, were consistent with carrying out only one strategy at a time~\cite{rickard1997}.
 
 The benefit is specific. It needs a repeated context and a context cue. It is also conditional on what the agent already knows. When general associations between contexts and meanings are strong, they resolve the word on first encounter and episodes add only delay. Episodic memory is most useful for meanings that general knowledge does not yet favour, such as the rare senses of \emph{bank} in this study. This fits the view that fast learning of specifics complements slowly acquired general knowledge~\cite{kumaran2016}.
 
-The human data argue against the way episodes are used here. An agent that always trusts a retrieved episode follows a single experience almost completely, while people shift only slightly. The gains reported above should therefore be read as what the mechanism can do for an artificial agent, not as a model of how people use episodic memory. The data do not rule out a role for episodes. They rule out this strategy when the word is the only cue. With a strict context cue, a word tested alone would match no episode, and the model would behave like the lexicon alone.
+The human data argue against the way episodes are used here. An agent that always trusts a retrieved episode follows a single experience almost completely, while people shift only slightly. The gains reported above should therefore be read as what the mechanism can do for an artificial agent, not as a model of how people use episodic memory. The data do not rule out a role for episodes. They rule out this strategy when the word is the only cue. The model that did best on unseen data has no separate episodes at all: each experience is a small addition to general knowledge, worth about 0.28 of a standard ACT-R presentation. This is closer to the account of Rodd et al.~\cite{rodd2013} than to an episodic one. Its failure on massed repetition suggests that several sentences heard in quick succession act as one experience, as Betts et al.\ proposed~\cite{betts2018}. We noticed this after seeing the results, so it needs a new test. With a strict context cue, a word tested alone would match no episode, and the model would behave like the lexicon alone.
 
 \section{Corrections to the Earlier Version}
 \label{sec:corrections}
@@ -244,7 +286,7 @@ The main errors are listed here. The errata file in the repository (\texttt{ERRA
 
 \section{Limitations and Future Research Directions}
 \begin{itemize}
-\item \textbf{Limited human comparison.} It uses published group averages, not individual responses. The learning experiment itself has no human counterpart. The model treats every sentence as fully attended, and the 15-minute delay in Gaskell et al.\ is our estimate from their procedure. The next step is a model that weighs an episode against general knowledge, tested on data not used to build it.
+\item \textbf{Limited human comparison.} It uses published group averages, not individual responses. The learning experiment itself has no human counterpart. The model treats every sentence as fully attended, and the 15-minute delay in Gaskell et al.\ is our estimate from their procedure. The published values are mostly rounded to whole percentage points, so small differences between models should not be interpreted.
 \item \textbf{Effect size follows from the design.} Contexts repeat exactly, and only episodes store them. The size of the effect should not be generalised.
 \item \textbf{Exact contexts.} Episodes match context labels exactly, so they do not generalise to similar contexts. ACT-R's partial matching could relax this, given measured similarities.
 \item \textbf{Assumed associations.} In the spreading conditions, each ambiguous meaning is linked to one context with equal strength. These links were assigned, not measured.
@@ -252,7 +294,7 @@ The main errors are listed here. The errata file in the repository (\texttt{ERRA
 \end{itemize}
 
 \section{Conclusion}
-Adding episodic memory to this ACT-R agent improved its choice of meaning for ambiguous words in contexts it had met before, at the cost of slower responses. The improvement depended on the context cue, survived a simulated day, and vanished when general knowledge was strong enough to resolve the words by itself. Compared with people, however, a model that tries episodes first relies far too heavily on a single experience. The earlier report's claims of faster processing and perfect accuracy are withdrawn.
+Adding episodic memory to this ACT-R agent improved its choice of meaning for ambiguous words in contexts it had met before, at the cost of slower responses. The improvement depended on the context cue, survived a simulated day, and vanished when general knowledge was strong enough to resolve the words by itself. Compared with people, however, a model that tries episodes first relies far too heavily on a single experience. Giving each experience a small weight within general knowledge predicted most of an unseen study, but not the effect of massed repetition. The earlier report's claims of faster processing and perfect accuracy are withdrawn.
 
 \section*{Acknowledgment}
 I thank the developers of pyactr and the Python scientific computing community, and my professors at the Georgia Institute of Technology for their guidance and support. The earlier version also acknowledged Grammarly, Otter.ai, Speechify, Claude and ChatGPT.
@@ -275,13 +317,18 @@ Code, stimuli, results and tests are kept in the project repository, \url{https:
 \bibitem{rodd2013} J. M. Rodd, B. Lopez Cutrin, H. Kirsch, A. Millar, and M. H. Davis, ``Long-term priming of the meanings of ambiguous words,'' \emph{Journal of Memory and Language}, vol. 68, no. 2, pp. 180--198, 2013. \url{https://doi.org/10.1016/j.jml.2012.08.002}
 \bibitem{rodd2016} J. M. Rodd, Z. G. Cai, H. N. Betts, B. Hanby, C. Hutchinson, and A. Adler, ``The impact of recent and long-term experience on access to word meanings: Evidence from large-scale internet-based experiments,'' \emph{Journal of Memory and Language}, vol. 87, pp. 16--37, 2016. \url{https://doi.org/10.1016/j.jml.2015.10.006}
 \bibitem{gaskell2019} M. G. Gaskell, S. A. Cairney, and J. M. Rodd, ``Contextual priming of word meanings is stabilized over sleep,'' \emph{Cognition}, vol. 182, pp. 109--126, 2019. \url{https://doi.org/10.1016/j.cognition.2018.09.007}
+\bibitem{nuxoll2012} A. M. Nuxoll and J. E. Laird, ``Enhancing intelligent agents with episodic memory,'' \emph{Cognitive Systems Research}, vol. 17--18, pp. 34--48, 2012. \url{https://doi.org/10.1016/j.cogsys.2011.10.002}
+\bibitem{ceballos2020} J. M. Ceballos, A. Stocco, and C. S. Prat, ``The role of basal ganglia reinforcement learning in lexical ambiguity resolution,'' \emph{Topics in Cognitive Science}, vol. 12, no. 1, pp. 402--416, 2020. \url{https://doi.org/10.1111/tops.12488}
 \bibitem{taatgen2002} N. A. Taatgen and J. R. Anderson, ``Why do children learn to say `broke'? A model of learning the past tense without feedback,'' \emph{Cognition}, vol. 86, no. 2, pp. 123--155, 2002. \url{https://doi.org/10.1016/S0010-0277(02)00176-2}
-\bibitem{actrtutorial} ACT-R Research Group, \emph{ACT-R Tutorial}, Units 4 and 5. Carnegie Mellon University. \url{http://act-r.psy.cmu.edu/}
 \bibitem{taatgenparadigms} N. A. Taatgen, C. Lebiere, and J. R. Anderson, ``Modeling paradigms in ACT-R,'' in \emph{Cognition and Multi-Agent Interaction}, R. Sun, Ed. Cambridge University Press, 2005, pp. 29--52. \url{https://doi.org/10.1017/CBO9780511610721.003}
 \bibitem{anderson2004} J. R. Anderson, D. Bothell, M. D. Byrne, S. Douglass, C. Lebiere, and Y. Qin, ``An integrated theory of the mind,'' \emph{Psychological Review}, vol. 111, no. 4, pp. 1036--1060, 2004. \url{https://doi.org/10.1037/0033-295X.111.4.1036}
+\bibitem{actrtutorial} ACT-R Research Group, \emph{ACT-R Tutorial}, Units 4 and 5. Carnegie Mellon University. \url{http://act-r.psy.cmu.edu/}
 \bibitem{berko1958} J. Berko, ``The child's learning of English morphology,'' \emph{Word}, vol. 14, no. 2--3, pp. 150--177, 1958. \url{https://doi.org/10.1080/00437956.1958.11659661}
 \bibitem{speer2022} R. Speer, ``rspeer/wordfreq: v3.0,'' Zenodo, 2022. \url{https://doi.org/10.5281/zenodo.7199437}
 \bibitem{fellbaum1998} C. Fellbaum, Ed., \emph{WordNet: An Electronic Lexical Database}. MIT Press, 1998. \url{https://doi.org/10.7551/mitpress/7287.001.0001}
+\bibitem{pavlik2005} P. I. Pavlik and J. R. Anderson, ``Practice and forgetting effects on vocabulary memory: An activation-based model of the spacing effect,'' \emph{Cognitive Science}, vol. 29, no. 4, pp. 559--586, 2005. \url{https://doi.org/10.1207/s15516709cog0000_14}
+\bibitem{paik2011} J. Paik, ``A novel training paradigm for knowledge and skills acquisition: Hybrid schedules lead to better learning for some but not all tasks,'' Ph.D. dissertation, The Pennsylvania State University, 2011. \url{https://www.frankritter.com/papers/paik11.pdf}
+\bibitem{betts2018} H. N. Betts, R. A. Gilbert, Z. G. Cai, Z. B. Okedara, and J. M. Rodd, ``Retuning of lexical-semantic representations: Repetition and spacing effects in word-meaning priming,'' \emph{Journal of Experimental Psychology: Learning, Memory, and Cognition}, vol. 44, no. 7, pp. 1130--1150, 2018. \url{https://doi.org/10.1037/xlm0000507}
 \bibitem{rickard1997} T. C. Rickard, ``Bending the power law: A CMPL theory of strategy shifts and the automatization of cognitive skills,'' \emph{Journal of Experimental Psychology: General}, vol. 126, no. 3, pp. 288--311, 1997. \url{https://doi.org/10.1037/0096-3445.126.3.288}
 \end{thebibliography}
 
