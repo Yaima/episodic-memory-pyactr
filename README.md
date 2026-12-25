@@ -66,7 +66,7 @@ The first three rows are from Rodd et al. (2016), Experiment 2, and the rest fro
 - **The other two fade over hours, as people do,** but in the first hour their priming is about 1.5 to 3 times as strong. Slower decay (0.4) brings their error down to 3.6, but that value was found by looking at the human data, so it is not a test.
 - **No model explains the effect of sleep.**
 
-Only the *unprimed* human rate is used to set up the models. The human values are published group averages, listed with their sources in [human/priming.json](human/priming.json). The 15-minute delay is our estimate from the procedure in Gaskell et al. Full tables are in [results/human_report.md](results/human_report.md).
+Only the *unprimed* human rate is used to set up the models. The human values are published group averages, listed with their sources in [human/priming.json](human/priming.json). The 15-minute delay is our estimate from the procedure in Gaskell et al. People really waited between sentence and test. For the models the delay is simulated by moving the model's clock forward, with no sleep and no other language in between. Both studies are simulated with the 88 words of Rodd et al.; Gaskell et al. used 87, drawn from that study and one other. Full tables are in [results/human_report.md](results/human_report.md).
 
 ## How it works
 
