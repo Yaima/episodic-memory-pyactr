@@ -1,0 +1,7 @@
+association,ambiguous_meaning_accuracy_spreading,ambiguous_meaning_accuracy_episodic_spreading,ambiguous_meaning_accuracy_difference,ambiguous_meaning_accuracy_ci_low,ambiguous_meaning_accuracy_ci_high,number_accuracy_spreading,number_accuracy_episodic_spreading,number_accuracy_difference,number_accuracy_ci_low,number_accuracy_ci_high,time_spreading,time_episodic_spreading,time_difference,time_ci_low,time_ci_high
+1.0000,0.3803,0.8886,0.5083,0.4970,0.5197,0.9933,0.9933,0.0000,0.0000,0.0000,0.1176,0.2167,0.0991,0.0982,0.1001
+1.6000,0.5008,0.9053,0.4045,0.3848,0.4227,0.9933,0.9933,0.0000,0.0000,0.0000,0.1169,0.2163,0.0994,0.0985,0.1004
+2.0000,0.6053,0.9152,0.3098,0.2894,0.3303,0.9933,0.9933,0.0000,0.0000,0.0000,0.1165,0.2161,0.0996,0.0987,0.1006
+3.0000,0.8242,0.9356,0.1114,0.0977,0.1258,0.9933,0.9933,0.0000,0.0000,0.0000,0.1158,0.2158,0.0999,0.0990,0.1009
+4.0000,0.9447,0.9629,0.0182,0.0129,0.0235,0.9933,0.9933,0.0000,0.0000,0.0000,0.1155,0.2156,0.1001,0.0992,0.1011
+5.0000,0.9924,0.9924,0.0000,0.0000,0.0000,0.9933,0.9933,0.0000,0.0000,0.0000,0.1153,0.2155,0.1002,0.0993,0.1012
