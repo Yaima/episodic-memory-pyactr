@@ -1,0 +1,324 @@
+{
+  "sources": {
+    "zipf": "wordfreq 3.1.1, English, wordlist='best'",
+    "sense": "WordNet 3.0 with SemCor tag counts, via NLTK"
+  },
+  "items": [
+    {
+      "form": "cat",
+      "meaning": "cat",
+      "number": "sg",
+      "category": "regular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 4.78,
+      "sense": null
+    },
+    {
+      "form": "cats",
+      "meaning": "cat",
+      "number": "pl",
+      "category": "regular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 4.46,
+      "sense": null
+    },
+    {
+      "form": "dog",
+      "meaning": "dog",
+      "number": "sg",
+      "category": "regular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 5.1,
+      "sense": null
+    },
+    {
+      "form": "dogs",
+      "meaning": "dog",
+      "number": "pl",
+      "category": "regular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 4.77,
+      "sense": null
+    },
+    {
+      "form": "child",
+      "meaning": "child",
+      "number": "sg",
+      "category": "irregular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 5.3,
+      "sense": null
+    },
+    {
+      "form": "children",
+      "meaning": "child",
+      "number": "pl",
+      "category": "irregular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 5.47,
+      "sense": null
+    },
+    {
+      "form": "criterion",
+      "meaning": "criterion",
+      "number": "sg",
+      "category": "irregular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 3.46,
+      "sense": null
+    },
+    {
+      "form": "criteria",
+      "meaning": "criterion",
+      "number": "pl",
+      "category": "irregular",
+      "context": "neutral",
+      "known": true,
+      "zipf": 4.21,
+      "sense": null
+    },
+    {
+      "form": "person",
+      "meaning": "person",
+      "number": "sg",
+      "category": "suppletive",
+      "context": "neutral",
+      "known": true,
+      "zipf": 5.55,
+      "sense": null
+    },
+    {
+      "form": "people",
+      "meaning": "person",
+      "number": "pl",
+      "category": "suppletive",
+      "context": "neutral",
+      "known": true,
+      "zipf": 6.25,
+      "sense": null
+    },
+    {
+      "form": "wug",
+      "meaning": "wug",
+      "number": "sg",
+      "category": "novel",
+      "context": "neutral",
+      "known": false,
+      "zipf": 1.23,
+      "sense": null
+    },
+    {
+      "form": "wugs",
+      "meaning": "wug",
+      "number": "pl",
+      "category": "novel",
+      "context": "neutral",
+      "known": false,
+      "zipf": 0.0,
+      "sense": null
+    },
+    {
+      "form": "pidion",
+      "meaning": "pidion",
+      "number": "sg",
+      "category": "novel",
+      "context": "neutral",
+      "known": false,
+      "zipf": 0.0,
+      "sense": null
+    },
+    {
+      "form": "pidia",
+      "meaning": "pidion",
+      "number": "pl",
+      "category": "novel",
+      "context": "neutral",
+      "known": false,
+      "zipf": 0.0,
+      "sense": null
+    },
+    {
+      "form": "lead",
+      "meaning": "lead-position",
+      "number": "sg",
+      "category": "heteronym",
+      "context": "guidance",
+      "known": true,
+      "zipf": 5.2,
+      "sense": {
+        "wordnet_key": "lead%1:04:01::",
+        "gloss": "a position of leadership (especially in the phrase `take the lead')",
+        "semcor_count": 3,
+        "semcor_total": 218,
+        "n_senses": 31
+      }
+    },
+    {
+      "form": "lead",
+      "meaning": "lead-metal",
+      "number": "sg",
+      "category": "heteronym",
+      "context": "material",
+      "known": true,
+      "zipf": 5.2,
+      "sense": {
+        "wordnet_key": "lead%1:27:00::",
+        "gloss": "a soft heavy toxic malleable metallic element; bluish white when freshly cut but tarnishes readily to dull grey",
+        "semcor_count": 6,
+        "semcor_total": 218,
+        "n_senses": 31
+      }
+    },
+    {
+      "form": "bass",
+      "meaning": "bass-fish",
+      "number": "sg",
+      "category": "heteronym",
+      "context": "fishing",
+      "known": true,
+      "zipf": 4.28,
+      "sense": {
+        "wordnet_key": "bass%1:05:00::",
+        "gloss": "nontechnical name for any of numerous edible marine and freshwater spiny-finned fishes",
+        "semcor_count": 0,
+        "semcor_total": 3,
+        "n_senses": 9
+      }
+    },
+    {
+      "form": "bass",
+      "meaning": "bass-instrument",
+      "number": "sg",
+      "category": "heteronym",
+      "context": "music",
+      "known": true,
+      "zipf": 4.28,
+      "sense": {
+        "wordnet_key": "bass%1:06:02::",
+        "gloss": "the member with the lowest range of a family of musical instruments",
+        "semcor_count": 0,
+        "semcor_total": 3,
+        "n_senses": 9
+      }
+    },
+    {
+      "form": "set",
+      "meaning": "set-mathematics",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "mathematics",
+      "known": true,
+      "zipf": 5.59,
+      "sense": {
+        "wordnet_key": "set%1:14:02::",
+        "gloss": "(mathematics) an abstract collection of numbers or symbols",
+        "semcor_count": 14,
+        "semcor_total": 177,
+        "n_senses": 45
+      }
+    },
+    {
+      "form": "set",
+      "meaning": "set-collection",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "collection",
+      "known": true,
+      "zipf": 5.59,
+      "sense": {
+        "wordnet_key": "set%1:14:00::",
+        "gloss": "a group of things of the same kind that belong together and are so used",
+        "semcor_count": 23,
+        "semcor_total": 177,
+        "n_senses": 45
+      }
+    },
+    {
+      "form": "bank",
+      "meaning": "bank-financial",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "financial",
+      "known": true,
+      "zipf": 5.16,
+      "sense": {
+        "wordnet_key": "bank%1:14:00::",
+        "gloss": "a financial institution that accepts deposits and channels the money into lending activities",
+        "semcor_count": 20,
+        "semcor_total": 51,
+        "n_senses": 18
+      }
+    },
+    {
+      "form": "bank",
+      "meaning": "bank-river",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "nature",
+      "known": true,
+      "zipf": 5.16,
+      "sense": {
+        "wordnet_key": "bank%1:17:01::",
+        "gloss": "sloping land (especially the slope beside a body of water)",
+        "semcor_count": 25,
+        "semcor_total": 51,
+        "n_senses": 18
+      }
+    },
+    {
+      "form": "bank",
+      "meaning": "bank-turn",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "aviation",
+      "known": true,
+      "zipf": 5.16,
+      "sense": {
+        "wordnet_key": "bank%1:04:00::",
+        "gloss": "a flight maneuver; aircraft tips laterally about its longitudinal axis (especially in turning)",
+        "semcor_count": 0,
+        "semcor_total": 51,
+        "n_senses": 18
+      }
+    },
+    {
+      "form": "bank",
+      "meaning": "bank-array",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "technology",
+      "known": true,
+      "zipf": 5.16,
+      "sense": {
+        "wordnet_key": "bank%1:14:01::",
+        "gloss": "an arrangement of similar objects in a row or in tiers",
+        "semcor_count": 1,
+        "semcor_total": 51,
+        "n_senses": 18
+      }
+    },
+    {
+      "form": "bank",
+      "meaning": "bank-reserve",
+      "number": "sg",
+      "category": "multi-sense",
+      "context": "medical",
+      "known": true,
+      "zipf": 5.16,
+      "sense": {
+        "wordnet_key": "bank%1:21:00::",
+        "gloss": "a supply or stock held in reserve for future use (especially in emergencies)",
+        "semcor_count": 0,
+        "semcor_total": 51,
+        "n_senses": 18
+      }
+    }
+  ]
+}

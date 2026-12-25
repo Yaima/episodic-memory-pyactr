@@ -45,6 +45,7 @@ build/
 *.pdf
 *.svg
 
-# Logs
-outputs/logs/*.txt
-outputs/logs/*.md
+# Experiment output (results/ holds the published run)
+/outputs/
+!/results/*.png
+!/results/sweep.csv

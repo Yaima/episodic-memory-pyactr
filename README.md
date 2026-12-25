@@ -1,204 +1,126 @@
-# Episodic Memory Enhanced Language Agent
+# Episodic Memory in an ACT-R Language Agent
 
-## Overview
+This project asks:
 
-This project explores the integration of an **episodic memory module** into a language agent designed for sequential learning tasks that require long-term retention and generalization. The goal to demonstrate how episodic memory improves performance in handling ambiguous, rare, novel, and interference-prone linguistic patterns.
+> How does adding episodic memory to an ACT-R agent affect its accuracy and speed when a word's meaning depends on context?
 
-The language agent is built using **PyACTR**, a Python implementation of the ACT-R cognitive architecture, which models human cognitive processes such as memory, attention, and problem-solving. **PyACTR** provides the foundational cognitive processes and memory systems necessary for simulating human-like language processing. 
-The experiment involves a series of carefully designed test cases across linguistic categories and patterns, comparing the agent's performance **with** and **without** episodic memory (EM). 
+The agent is built with [pyactr](https://github.com/jakdot/pyactr), a Python implementation of the ACT-R cognitive architecture.
 
+> **The results in `paper/Final_Report.pdf` are not valid.** Its 45% speedup and 100% accuracy came from errors in the original code. [paper/ERRATA.md](paper/ERRATA.md) explains each one. The code and results described here replace them.
 
----
+## Findings
 
-## Key Features
+Means over 200 simulated runs per condition, with bootstrap 95% intervals. The full tables are in [results/report.md](results/report.md).
 
-1. **Episodic Memory Module**:
-   - Tracks and retrieves context-specific episodes to resolve ambiguities, handle rare cases, and generalize from past experiences.
-   - Implements context vector enrichment with temporal, performance, and recency-based features.
+| | Baseline | Episodic | Episodic, no context cue |
+|---|---|---|---|
+| Meaning accuracy, ambiguous words | 0.321 [0.316, 0.326] | 0.881 [0.879, 0.883] | 0.306 [0.302, 0.309] |
+| Agreement accuracy, all words | 0.993 | 0.993 | 0.993 |
+| Simulated response time (s) | 0.118 [0.118, 0.118] | 0.217 [0.216, 0.217] | 0.185 [0.185, 0.186] |
 
-2. **Test Case Diversity**:
-   - Covers multiple linguistic phenomena, including:
-     - Regular patterns (e.g., pluralization rules).
-     - Ambiguous homonyms (e.g., "lead" as guidance vs. material).
-     - Rare irregular forms (e.g., "criterion" → "criteria").
-     - Novel nonsense words (e.g., "florp" → "florps").
-     - Suppletive forms (e.g., "go" → "went").
-     - Extreme edge cases with high contextual conflicts (e.g., "set" in math vs. collections).
+![Accuracy and response time by block](results/results.png)
 
-3. **Performance Metrics**:
-   - Success rate and processing time are measured across categories.
-   - Visual comparisons (graphs included) to highlight improvements in efficiency and adaptability with episodic memory.
+- **Episodic memory made the agent more accurate, not faster.** It was slower in every block, because a failed search for an episode costs time before the lexicon is tried.
+- **The gain appears only after a word has been seen in that context.** In block 1, accuracy is the same as the baseline (0.299 and 0.298). From block 2 it is 1.000.
+- **The gain comes from the context cue.** Without that cue, episodes do not help. In block 1 they hurt (0.149), because the agent repeats whichever meaning of the word it saw last.
+- **Episodes mostly survive a simulated 24-hour pause.** Accuracy is 0.989 afterwards, but responses are slower (0.263 s, against 0.111 s before the pause).
+- **Agreement accuracy does not differ.** Every ambiguous item is singular, so this measure cannot separate the conditions.
 
-4. **Visualization and Analysis**:
-   - Detailed plots for success rate, processing time, and performance by category/pattern.
-   - Learning curve comparisons to showcase the benefits of episodic memory.
+The accuracy gain held in all 27 settings of the [parameter sweep](results/sweep.csv) (0.40 to 0.55), and so did the slowdown (0.07 to 0.17 s).
 
----
+### What this does not show
 
-## Installation and Setup
+- **These are simulations, not human data.** The model was not fitted to any human results. The intervals describe simulation noise only.
+- **The size of the gain follows from the design.** Contexts are repeated exactly, and only episodes store them. The result shows that the mechanism works and what it costs. It does not show how large the effect would be in people.
+- **There is no generalisation to new contexts.** The agent matches context labels exactly.
+- **The baseline has no other way to use context.** ACT-R's spreading activation could also give it one, and that comparison has not been run.
+- **Whether episodic memory explains such effects in people is debated.** Rodd et al. (2013) argued against an episodic account of word-meaning priming. Gaskell et al. (2019) argued for one based on context.
 
-### Prerequisites
+## How it works
 
-- Python 3.8 or higher.
-- Required libraries (install via `pip`):
-  - `numpy`
-  - `pandas`
-  - `matplotlib`
-  - `seaborn`
-  - `scikit-learn`
+On each trial the agent sees a word form and a context label. It must give the meaning and the grammatical number. The goal never contains the answer.
 
-### Clone the Repository
+1. **Episode** (episodic conditions only): recall an earlier event with this word, and with this context unless the context cue is removed.
+2. **Lexicon**: recall a lexical entry for the word. Entries do not store context.
+3. **Default rule**: if both fail, a final *-s* means plural, and anything else is singular. Using the rule only when retrieval fails follows the blocking account in Taatgen and Anderson (2002).
+
+The agent then gets feedback. In every condition this strengthens the correct lexical entry, or creates one for a new word. The episodic conditions also store the event as its own trace (Logan, 1988). That is their only advantage.
+
+Each run has 25 items, shown in random order in each of 6 blocks. A 24-hour pause comes before the last block. Trial order is matched across conditions.
+
+### Parameters
+
+| Parameter | Value | Source |
+|---|---|---|
+| Decay *d* | 0.5 | Recommended value, ACT-R tutorial, unit 4 |
+| Activation noise *s* | 0.25 | Typical value, Taatgen, Lebiere and Anderson, "Modeling paradigms in ACT-R" |
+| Rule firing | 0.05 s | ACT-R and pyactr default |
+| Latency factor *F* | 0.35·e^τ | General relation given by Brasoveanu (ACT-R handout) |
+| Retrieval threshold *τ* | −5 | **Our choice.** Below the prior activation of every known word (lowest: −4.11) |
+| Time between trials | 5 s | **Our choice** |
+| Lifetime exposure | 112.5 million words in 15 years | Brasoveanu and Dotlačil (2020), ch. 7 |
+
+The sweep varies *τ* (−4, −5, −6), *s* (0.1, 0.25, 0.5) and *d* (0.4, 0.5, 0.6), with 20 runs per condition in each setting.
+
+### Stimuli
+
+`stimuli/stimuli.json` is generated by `scripts/build_stimuli.py`. The items, context labels and categories were chosen by hand. The rest is looked up:
+
+- **Word frequencies** come from wordfreq (Speer, 2022).
+- **Senses and glosses** come from WordNet 3.0.
+- **Sense frequencies** come from the SemCor counts shipped with WordNet, with add-one smoothing. These counts are small. *Bass*, for example, has 3 tagged uses, none in either sense used here, so its two senses start out equal.
+
+## Usage
+
+Requires Python 3.10 or later.
 
 ```bash
 git clone https://github.com/Yaima/episodic-memory-pyactr.git
 cd episodic-memory-pyactr
-```
-
-### Install Dependencies
-
-```bash
 pip install -r requirements.txt
 ```
-## Usage
 
-### Run Experiments
-
-To execute the experiment with and without episodic memory:
+Run the experiment (about a minute on 4 cores). Output goes to `outputs/`:
 
 ```bash
 python main.py
 ```
 
-## Output Details
+Reproduce everything in `results/`, including the sweep (about 3 minutes on 4 cores):
 
-### Experiment Results
-- Printed to the console for overall metrics, performance by category, and detailed test case results.
+```bash
+python main.py --sweep --out results
+```
 
-### Logs and Visualizations
+Run the tests:
 
-#### Logs:
-- `outputs/logs/experiment_log.txt`
-- `outputs/logs/llm_analysis.md`
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
-#### Plots:
-- `outputs/plots/comparison.png` (overall metrics and processing time analysis).
-- `outputs/plots/learning_curve.png` (processing time vs. case number).
-- `outputs/plots/frequency_analysis.png` (processing time by word frequency).
-- `outputs/plots/efficiency_comparison.png` (efficiency comparison).
-- `outputs/plots/memory_utilization.png` (memory utilization).
+`--llm-analysis` adds commentary from an OpenAI model. It is optional, and no result depends on it. It needs `pip install -r requirements-llm.txt` and an `OPENAI_API_KEY`.
 
----
+## References
 
-## Customize Test Cases
-
-Test cases can be modified or extended in `main.py` under the `generate_test_cases` function. Adjust these to explore different linguistic challenges or patterns.
-
-### Suggested Parameters
-- The following configuration yielded the best balance between accuracy and processing time:
-  - `retrieval_threshold`: 0.35
-  - `decay`: 0.7
-  - `instantaneous_noise`: 0.5
-  - `partial_matching`: False
-
----
-
-## Results
-
-### Overall Performance:
-- **100% success rate** across all test cases, both with and without episodic memory.
-- Episodic memory consistently reduces **average processing time** (e.g., 0.0054s vs. 0.0096s in the provided experiment).
-
-### Learning Efficiency:
-- Episodic memory adapts more efficiently to novel and interference-prone cases, as shown in the learning curve.
-- Handling ambiguous homonyms and rare irregular forms becomes significantly faster with episodic memory.
-
-### Scalability:
-- Episodic memory demonstrates scalability, maintaining low processing time and high accuracy across 100 stored episodes. Testing with larger datasets could identify performance thresholds and guide memory optimization strategies.
-
-### Partial Matching Impact:
-- Enabling partial matching introduced inaccuracies in some cases, especially for ambiguous and interference-prone patterns. 
-- Disabling partial matching significantly enhances accuracy while maintaining efficiency, indicating that precise matching is more beneficial for episodic memory modules in handling ambiguous cases.
-
-
-| Configuration            | Success Rate | Avg Processing Time (s) |
-|--------------------------|--------------|-------------------------|
-| With Partial Matching    | 45-50%       | 0.012                   |
-| Without Partial Matching | 100%         | 0.005                   |
-
-
-
----
-
-## Visualizations
-
-Generated plots include:
-
-1. **Overall Agreement Success Rate**:
-   - Success Rate: Uniform 100% success across methods, demonstrating consistent system reliability.
-   - Processing Time Distribution: Episodic memory reduces average processing time significantly compared to non-episodic methods.
-   - Learning Curve: Shows efficiency gains in handling sequential tasks over time.
-   - Processing Time by Word Frequency and Pattern: Highlights episodic memory’s effectiveness with low-frequency and complex patterns.
-2. **Processing Time Distribution**:
-   - Visualizes the trade-offs introduced by enabling partial matching, helping to identify optimal configurations for specific use cases.
-3. **Performance by Category**:
-   - Confirms robust performance across regular, ambiguous, irregular, novel, suppletive, interference, and extreme categories.
-4. **Learning Curve**:
-   - Clear efficiency gains in handling sequential tasks with episodic memory.
-5. **Processing Time by Word Frequency and Pattern**:
-   - Shows episodic memory's benefits in handling low-frequency and complex patterns.
-
----
-
-## Research Contribution
-
-This project addresses the question:
-
-> **How does the integration of an episodic memory module into the ACT-R cognitive architecture affect processing efficiency and accuracy in linguistic tasks involving context-dependent meaning resolution?**
-
-### Key Insights:
-- **Architectural Advantage:** The integration of episodic memory provides a complementary mechanism to ACT-R's traditional memory systems, enabling more efficient context-sensitive processing without compromising accuracy.
-
-- **Retrieval Strategy:** First-attempt retrieval patterns don't need to be perfect (as low as 8% for complex cases) as long as the system has robust backup processing mechanisms, demonstrating the value of a layered memory approach.
-
-- **Scalability Pattern:** Linear memory growth with consistent performance suggests this approach could be viable for larger-scale applications, though memory optimization strategies would be needed.
-
-
----
-
-## Future Directions
-
-### Expand Test Cases:
-- Introduce multilingual test cases and morphologically richer languages.
-- Simulate real-world linguistic challenges like idiomatic expressions.
-
-### Memory Optimization:
-- Investigate strategies for dynamic memory cleanup in large-scale systems.
-
-### Integration with Larger Architectures:
-- Combine episodic memory with reinforcement learning for more adaptive decision-making.
-
-### Automated LLM Feedback:
-- Automate analysis with advanced language models for detailed analysis and iterative improvement of episodic memory modules.
-
-#### Environment Integration:
-- Investigate the use of interactive environments to simulate dynamic agent-environment interactions and evaluate episodic memory's performance in non-static scenarios.
-
----
+- Berko, J. (1958). The child's learning of English morphology. *Word, 14*(2–3), 150–177. https://doi.org/10.1080/00437956.1958.11659661
+- Brasoveanu, A. *Intro to the ACT-R subsymbolic level for declarative memory* (handout). https://people.ucsc.edu/~abrsvn/ACT-R_subsymbolic_3.pdf
+- Brasoveanu, A., & Dotlačil, J. (2020). *Computational Cognitive Modeling and Linguistic Theory*. Springer. https://doi.org/10.1007/978-3-030-31846-8
+- Fellbaum, C. (Ed.) (1998). *WordNet: An Electronic Lexical Database*. MIT Press.
+- Gaskell, M. G., Cairney, S. A., & Rodd, J. M. (2019). Contextual priming of word meanings is stabilized over sleep. *Cognition, 182*, 109–126. https://eprints.whiterose.ac.uk/135394/
+- Logan, G. D. (1988). Toward an instance theory of automatization. *Psychological Review, 95*(4), 492–527. https://doi.org/10.1037/0033-295X.95.4.492
+- Rodd, J. M., Lopez Cutrin, B., Kirsch, H., Millar, A., & Davis, M. H. (2013). Long-term priming of the meanings of ambiguous words. *Journal of Memory and Language, 68*(2), 180–198. https://doi.org/10.1016/j.jml.2012.08.002
+- Speer, R. (2022). *rspeer/wordfreq: v3.0* [Software]. https://doi.org/10.5281/zenodo.7199437
+- Taatgen, N. A., & Anderson, J. R. (2002). Why do children learn to say "broke"? *Cognition, 86*(2), 123–155. https://www.ai.rug.nl/~niels/publications/Past-Tense-published.pdf
+- Taatgen, N. A., Lebiere, C., & Anderson, J. R. Modeling paradigms in ACT-R. https://www.ai.rug.nl/~niels/publications/taatgenLebiereAnderson.pdf
+- Tulving, E. (2002). Episodic memory: From mind to brain. *Annual Review of Psychology, 53*, 1–25. https://doi.org/10.1146/annurev.psych.53.100901.135114
 
 ## Contact
 
-For questions, contributions, or feedback, please reach out via:
-
 - **GitHub**: [https://github.com/Yaima](https://github.com/Yaima)
 - **Issues**: [Submit feedback or contributions here](https://github.com/Yaima/episodic-memory-pyactr/issues)
-
-Alternatively, you can email: **[yaimamvaldivia@gmail.com](mailto:yaimamvaldivia@gmail.com)**
-
----
+- **Email**: [yaimamvaldivia@gmail.com](mailto:yaimamvaldivia@gmail.com)
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
-
-
+MIT. See [LICENSE](LICENSE).
