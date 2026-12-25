@@ -1,0 +1,474 @@
+{
+ "words": [
+  {
+   "form": "appendix",
+   "zipf": 3.51
+  },
+  {
+   "form": "ball",
+   "zipf": 5.04
+  },
+  {
+   "form": "band",
+   "zipf": 4.92
+  },
+  {
+   "form": "bar",
+   "zipf": 4.94
+  },
+  {
+   "form": "bark",
+   "zipf": 3.85
+  },
+  {
+   "form": "bat",
+   "zipf": 4.3
+  },
+  {
+   "form": "bed",
+   "zipf": 5.07
+  },
+  {
+   "form": "blue_blew",
+   "zipf": 5.17
+  },
+  {
+   "form": "bonnet",
+   "zipf": 3.35
+  },
+  {
+   "form": "bow",
+   "zipf": 4.3
+  },
+  {
+   "form": "bowl",
+   "zipf": 4.63
+  },
+  {
+   "form": "box",
+   "zipf": 5.04
+  },
+  {
+   "form": "break",
+   "zipf": 5.18
+  },
+  {
+   "form": "bulb",
+   "zipf": 3.66
+  },
+  {
+   "form": "button",
+   "zipf": 4.56
+  },
+  {
+   "form": "cabinet",
+   "zipf": 4.49
+  },
+  {
+   "form": "calf",
+   "zipf": 3.71
+  },
+  {
+   "form": "cap",
+   "zipf": 4.51
+  },
+  {
+   "form": "card",
+   "zipf": 5.04
+  },
+  {
+   "form": "case",
+   "zipf": 5.55
+  },
+  {
+   "form": "change",
+   "zipf": 5.54
+  },
+  {
+   "form": "chest",
+   "zipf": 4.52
+  },
+  {
+   "form": "china",
+   "zipf": 5.1
+  },
+  {
+   "form": "coach",
+   "zipf": 4.96
+  },
+  {
+   "form": "cold",
+   "zipf": 5.02
+  },
+  {
+   "form": "craft",
+   "zipf": 4.3
+  },
+  {
+   "form": "cricket",
+   "zipf": 4.39
+  },
+  {
+   "form": "cross",
+   "zipf": 5.0
+  },
+  {
+   "form": "cup",
+   "zipf": 5.11
+  },
+  {
+   "form": "deck",
+   "zipf": 4.41
+  },
+  {
+   "form": "draw_drawer",
+   "zipf": 4.85
+  },
+  {
+   "form": "fan",
+   "zipf": 4.92
+  },
+  {
+   "form": "fence",
+   "zipf": 4.21
+  },
+  {
+   "form": "figure",
+   "zipf": 5.07
+  },
+  {
+   "form": "flower_flour",
+   "zipf": 4.56
+  },
+  {
+   "form": "gear",
+   "zipf": 4.46
+  },
+  {
+   "form": "glasses",
+   "zipf": 4.34
+  },
+  {
+   "form": "gum",
+   "zipf": 3.94
+  },
+  {
+   "form": "hair_hare",
+   "zipf": 5.1
+  },
+  {
+   "form": "hand",
+   "zipf": 5.41
+  },
+  {
+   "form": "interest",
+   "zipf": 5.17
+  },
+  {
+   "form": "iron",
+   "zipf": 4.74
+  },
+  {
+   "form": "issue",
+   "zipf": 5.23
+  },
+  {
+   "form": "jam",
+   "zipf": 4.17
+  },
+  {
+   "form": "joint",
+   "zipf": 4.71
+  },
+  {
+   "form": "key",
+   "zipf": 5.12
+  },
+  {
+   "form": "lace",
+   "zipf": 3.82
+  },
+  {
+   "form": "landing",
+   "zipf": 4.4
+  },
+  {
+   "form": "letter",
+   "zipf": 4.95
+  },
+  {
+   "form": "match",
+   "zipf": 5.13
+  },
+  {
+   "form": "mark",
+   "zipf": 5.05
+  },
+  {
+   "form": "mould",
+   "zipf": 3.45
+  },
+  {
+   "form": "mouse",
+   "zipf": 4.31
+  },
+  {
+   "form": "nail",
+   "zipf": 4.21
+  },
+  {
+   "form": "night_knight",
+   "zipf": 5.63
+  },
+  {
+   "form": "note",
+   "zipf": 5.04
+  },
+  {
+   "form": "organ",
+   "zipf": 4.14
+  },
+  {
+   "form": "palm",
+   "zipf": 4.23
+  },
+  {
+   "form": "panel",
+   "zipf": 4.55
+  },
+  {
+   "form": "park",
+   "zipf": 5.16
+  },
+  {
+   "form": "pear_pair",
+   "zipf": 4.74
+  },
+  {
+   "form": "pen",
+   "zipf": 4.38
+  },
+  {
+   "form": "pipe",
+   "zipf": 4.25
+  },
+  {
+   "form": "plug",
+   "zipf": 4.14
+  },
+  {
+   "form": "punch",
+   "zipf": 4.32
+  },
+  {
+   "form": "pupil",
+   "zipf": 3.81
+  },
+  {
+   "form": "racket",
+   "zipf": 3.33
+  },
+  {
+   "form": "record",
+   "zipf": 5.21
+  },
+  {
+   "form": "ring",
+   "zipf": 4.81
+  },
+  {
+   "form": "sea_see",
+   "zipf": 6.14
+  },
+  {
+   "form": "sign",
+   "zipf": 5.08
+  },
+  {
+   "form": "sink",
+   "zipf": 4.21
+  },
+  {
+   "form": "skip",
+   "zipf": 4.21
+  },
+  {
+   "form": "spade",
+   "zipf": 3.33
+  },
+  {
+   "form": "speaker",
+   "zipf": 4.49
+  },
+  {
+   "form": "spring",
+   "zipf": 4.92
+  },
+  {
+   "form": "staff",
+   "zipf": 5.08
+  },
+  {
+   "form": "step",
+   "zipf": 5.13
+  },
+  {
+   "form": "stitch",
+   "zipf": 3.64
+  },
+  {
+   "form": "straw",
+   "zipf": 3.99
+  },
+  {
+   "form": "strike",
+   "zipf": 4.66
+  },
+  {
+   "form": "sun_son",
+   "zipf": 5.45
+  },
+  {
+   "form": "temple",
+   "zipf": 4.45
+  },
+  {
+   "form": "toast",
+   "zipf": 3.96
+  },
+  {
+   "form": "trailer",
+   "zipf": 4.32
+  },
+  {
+   "form": "trunk",
+   "zipf": 4.03
+  },
+  {
+   "form": "watch",
+   "zipf": 5.34
+  },
+  {
+   "form": "wave",
+   "zipf": 4.62
+  }
+ ],
+ "studies": {
+  "rodd2016": {
+   "source": "Rodd et al. (2016), Experiment 2, Results, Discussion and Fig. 4. https://doi.org/10.1016/j.jml.2015.10.006",
+   "participants": 40,
+   "points": [
+    {
+     "group": "within participants",
+     "delay_seconds": 60,
+     "unprimed": 0.2,
+     "primed": 0.35,
+     "sleep": false
+    },
+    {
+     "group": "within participants",
+     "delay_seconds": 1200,
+     "unprimed": 0.2,
+     "primed": 0.282,
+     "sleep": false
+    },
+    {
+     "group": "within participants",
+     "delay_seconds": 2400,
+     "unprimed": 0.2,
+     "primed": 0.278,
+     "sleep": false
+    }
+   ]
+  },
+  "gaskell2019": {
+   "source": "Gaskell et al. (2019), Tables 1 and 3. https://doi.org/10.1016/j.cognition.2018.09.007",
+   "points": [
+    {
+     "group": "2 h wake, session 1",
+     "delay_seconds": 900,
+     "unprimed": 0.28,
+     "primed": 0.32,
+     "sleep": false
+    },
+    {
+     "group": "2 h sleep, session 1",
+     "delay_seconds": 900,
+     "unprimed": 0.26,
+     "primed": 0.28,
+     "sleep": false
+    },
+    {
+     "group": "12 h wake, session 1",
+     "delay_seconds": 900,
+     "unprimed": 0.26,
+     "primed": 0.34,
+     "sleep": false
+    },
+    {
+     "group": "12 h sleep, session 1",
+     "delay_seconds": 900,
+     "unprimed": 0.26,
+     "primed": 0.31,
+     "sleep": false
+    },
+    {
+     "group": "24 h morning, session 1",
+     "delay_seconds": 900,
+     "unprimed": 0.23,
+     "primed": 0.33,
+     "sleep": false
+    },
+    {
+     "group": "24 h evening, session 1",
+     "delay_seconds": 900,
+     "unprimed": 0.22,
+     "primed": 0.31,
+     "sleep": false
+    },
+    {
+     "group": "2 h wake, session 2",
+     "delay_seconds": 7200,
+     "unprimed": 0.28,
+     "primed": 0.29,
+     "sleep": false
+    },
+    {
+     "group": "2 h sleep, session 2",
+     "delay_seconds": 7200,
+     "unprimed": 0.26,
+     "primed": 0.3,
+     "sleep": true
+    },
+    {
+     "group": "12 h wake, session 2",
+     "delay_seconds": 43200,
+     "unprimed": 0.26,
+     "primed": 0.28,
+     "sleep": false
+    },
+    {
+     "group": "12 h sleep, session 2",
+     "delay_seconds": 43200,
+     "unprimed": 0.26,
+     "primed": 0.34,
+     "sleep": true
+    },
+    {
+     "group": "24 h morning, session 2",
+     "delay_seconds": 86400,
+     "unprimed": 0.23,
+     "primed": 0.26,
+     "sleep": true
+    },
+    {
+     "group": "24 h evening, session 2",
+     "delay_seconds": 86400,
+     "unprimed": 0.22,
+     "primed": 0.32,
+     "sleep": true
+    }
+   ]
+  }
+ }
+}
