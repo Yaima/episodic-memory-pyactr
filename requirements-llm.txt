@@ -1,0 +1,4 @@
+# Only for `python main.py --llm-analysis`
+openai~=1.54.4
+httpx<0.28  # openai 1.54 passes an argument that httpx 0.28 removed
+python-dotenv~=1.0.1
