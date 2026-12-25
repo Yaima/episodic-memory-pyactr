@@ -23,7 +23,7 @@
 """Run the experiment: does episodic memory help an ACT-R agent read words in context?
 
     python main.py                 main experiment
-    python main.py --sweep         parameter sensitivity as well
+    python main.py --sweep         parameter sweeps as well
     python main.py --llm-analysis  optional LLM commentary (needs OPENAI_API_KEY)
 """
 import argparse
@@ -38,7 +38,8 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 
-from models.agent_model import BASELINE, CONDITIONS, EPISODIC, SOURCES, AgentModel, Parameters
+from models.agent_model import (BASELINE, CONDITIONS, EPISODIC, EPISODIC_SPREADING, SOURCES, SPREADING,
+                                AgentModel, Parameters)
 from modules.episodic_memory import EPISODE
 
 ROOT = Path(__file__).resolve().parent
@@ -53,6 +54,10 @@ SWEEP = {
     "noise": (0.1, 0.25, 0.5),
     "decay": (0.4, 0.5, 0.6),
 }
+# Each contrast is a condition and the reference it is compared with.
+MAIN_CONTRAST = (EPISODIC, BASELINE)
+SPREADING_CONTRAST = (EPISODIC_SPREADING, SPREADING)
+ASSOCIATION_SWEEP = {"association": (1.0, 1.6, 2.0, 3.0, 4.0, 5.0)}
 METRICS = {
     "ambiguous_meaning_accuracy": "Meaning accuracy, ambiguous words",
     "meaning_accuracy": "Meaning accuracy, all words",
@@ -120,16 +125,16 @@ def estimate(values: pd.Series, resamples: int = 2000) -> Dict[str, Any]:
     return {"mean": float(data.mean()), "ci95": [float(low), float(high)]}
 
 
-def compare(table: pd.DataFrame, condition: str = EPISODIC) -> Dict[str, Any]:
-    """Paired difference from the baseline, by metric."""
+def compare(table: pd.DataFrame, condition: str, reference: str) -> Dict[str, Any]:
+    """Difference between two conditions, paired by run, for each metric."""
     wide = table.unstack("condition")
-    return {m: estimate(wide[m][condition] - wide[m][BASELINE]) for m in METRICS}
+    return {m: estimate(wide[m][condition] - wide[m][reference]) for m in METRICS}
 
 
 def summarise(trials: pd.DataFrame) -> Dict[str, Any]:
     overall, by_block = per_run(trials, []), per_run(trials, ["block"])
     by_category = per_run(trials, ["category"])
-    summary: Dict[str, Any] = {"conditions": {}, "difference_from_baseline": {}}
+    summary: Dict[str, Any] = {"conditions": {}, "differences": {}}
     for condition in CONDITIONS:
         mine = trials[trials["condition"] == condition]
         episodes = mine[mine["source"] == EPISODE]
@@ -147,72 +152,77 @@ def summarise(trials: pd.DataFrame) -> Dict[str, Any]:
             "answer_source": {s: float((mine["source"] == s).mean()) for s in SOURCES},
             "episodic_precision": float(episodes["meaning_correct"].mean()) if len(episodes) else None,
         }
-        if condition != BASELINE:
-            summary["difference_from_baseline"][condition] = {
-                "overall": compare(overall, condition),
-                "by_block": {int(b): compare(by_block.loc[b], condition)
-                             for b in sorted(trials["block"].unique())},
-            }
+    contrasts = [(c, BASELINE) for c in CONDITIONS if c != BASELINE] + [SPREADING_CONTRAST]
+    for condition, reference in contrasts:
+        summary["differences"][f"{condition} - {reference}"] = {
+            "overall": compare(overall, condition, reference),
+            "by_block": {int(b): compare(by_block.loc[b], condition, reference)
+                         for b in sorted(trials["block"].unique())},
+        }
     return summary
 
 
-def run_sweep(runs: int, workers: int) -> pd.DataFrame:
-    """Repeat the baseline/episodic comparison across the parameter grid."""
+def run_sweep(grid: Dict[str, Tuple[float, ...]], contrast: Tuple[str, str], runs: int,
+              workers: int) -> pd.DataFrame:
+    """Repeat one comparison at every combination of the parameter values in `grid`."""
+    condition, reference = contrast
     rows = []
-    for values in itertools.product(*SWEEP.values()):
-        setting = dict(zip(SWEEP, values))
-        jobs = [(seed, c, Parameters(**setting)) for seed in range(runs) for c in (BASELINE, EPISODIC)]
+    for values in itertools.product(*grid.values()):
+        setting = dict(zip(grid, values))
+        jobs = [(seed, c, Parameters(**setting)) for seed in range(runs) for c in contrast]
         table = per_run(run_jobs(jobs, workers), [])
+        differences = compare(table, condition, reference)
         row = dict(setting)
         for metric in ("ambiguous_meaning_accuracy", "number_accuracy", "time"):
-            for condition in (BASELINE, EPISODIC):
-                row[f"{metric}_{condition}"] = table.loc[condition][metric].mean()
-            difference = compare(table)[metric]
-            row[f"{metric}_difference"] = difference["mean"]
-            row[f"{metric}_ci_low"], row[f"{metric}_ci_high"] = difference["ci95"]
+            for name in (reference, condition):
+                row[f"{metric}_{name}"] = table.loc[name][metric].mean()
+            row[f"{metric}_difference"] = differences[metric]["mean"]
+            row[f"{metric}_ci_low"], row[f"{metric}_ci_high"] = differences[metric]["ci95"]
         rows.append(row)
     return pd.DataFrame(rows)
 
 
 def format_report(summary: Dict[str, Any]) -> str:
     """Markdown tables of the results. No interpretation is written here."""
-    def cell(e, digits=3):
-        return f"{e['mean']:.{digits}f} [{e['ci95'][0]:.{digits}f}, {e['ci95'][1]:.{digits}f}]"
+    def cell(e):
+        return f"{e['mean']:.3f} [{e['ci95'][0]:.3f}, {e['ci95'][1]:.3f}]"
 
-    conditions = summary["conditions"]
+    def table(corner, columns, rows):
+        body = ["| " + " | ".join([str(label), *cells]) + " |" for label, cells in rows]
+        return ["", "| " + " | ".join([corner, *columns]) + " |", "|---" * (len(columns) + 1) + "|", *body, ""]
+
+    conditions, differences = summary["conditions"], summary["differences"]
     lines = [
         "# Experiment results", "",
-        f"{summary['design']['runs']} simulated runs per condition. Means with bootstrap 95% intervals across runs.",
+        f"{summary['design']['runs']} simulated runs per condition. "
+        "Means with bootstrap 95% intervals across runs.",
         "The intervals describe simulation noise only. These are model results, not human data.", "",
-        "## Overall", "", "| Metric | " + " | ".join(CONDITIONS) + " |", "|---" * 4 + "|",
+        "## Overall",
+        *table("Metric", CONDITIONS, [
+            (label, [cell(conditions[c]["overall"][m]) for c in CONDITIONS]) for m, label in METRICS.items()]),
+        "## Differences (paired by run)",
+        *table("Contrast", METRICS.values(), [
+            (name, [cell(d["overall"][m]) for m in METRICS]) for name, d in differences.items()]),
     ]
-    for metric, label in METRICS.items():
-        lines.append(f"| {label} | " + " | ".join(cell(conditions[c]["overall"][metric]) for c in CONDITIONS) + " |")
-    lines += ["", "## Difference from baseline (paired by run)", ""]
-    differences = summary["difference_from_baseline"]
-    lines += ["| Metric | " + " | ".join(differences) + " |", "|---" * 3 + "|"]
-    for metric, label in METRICS.items():
-        lines.append(f"| {label} | " + " | ".join(cell(d["overall"][metric]) for d in differences.values()) + " |")
     for metric in ("ambiguous_meaning_accuracy", "time"):
-        lines += ["", f"## {METRICS[metric]} by block", "",
-                  f"Block {LEARNING_BLOCKS + 1} follows a simulated 24-hour pause.", "",
-                  "| Block | " + " | ".join(CONDITIONS) + " |", "|---" * 4 + "|"]
-        for block in conditions[BASELINE]["by_block"]:
-            lines.append(f"| {block} | " + " | ".join(cell(conditions[c]["by_block"][block][metric])
-                                                      for c in CONDITIONS) + " |")
+        lines += [
+            f"## {METRICS[metric]} by block", "",
+            f"Block {LEARNING_BLOCKS + 1} follows a simulated 24-hour pause.",
+            *table("Block", CONDITIONS, [
+                (b, [cell(conditions[c]["by_block"][b][metric]) for c in CONDITIONS])
+                for b in conditions[BASELINE]["by_block"]]),
+        ]
     for metric, label in (("meaning_accuracy", "Meaning accuracy"), ("number_accuracy", "Agreement accuracy")):
-        lines += ["", f"## {label} by category", "",
-                  "| Category | " + " | ".join(CONDITIONS) + " |", "|---" * 4 + "|"]
-        for category in conditions[BASELINE]["by_category"]:
-            lines.append(f"| {category} | " + " | ".join(
-                cell(conditions[c]["by_category"][category][metric]) for c in CONDITIONS) + " |")
-    lines += ["", "## Where answers came from", "",
-              "| Condition | " + " | ".join(SOURCES) + " | precision of episodes |", "|---" * 5 + "|"]
+        lines += [f"## {label} by category", *table("Category", CONDITIONS, [
+            (k, [cell(conditions[c]["by_category"][k][metric]) for c in CONDITIONS])
+            for k in conditions[BASELINE]["by_category"]])]
+    sources = []
     for name, data in conditions.items():
         precision = data["episodic_precision"]
-        lines.append(f"| {name} | " + " | ".join(f"{data['answer_source'][s]:.3f}" for s in SOURCES)
-                     + f" | {'n/a' if precision is None else f'{precision:.3f}'} |")
-    return "\n".join(lines) + "\n"
+        sources.append((name, [f"{data['answer_source'][s]:.3f}" for s in SOURCES]
+                        + ["n/a" if precision is None else f"{precision:.3f}"]))
+    lines += ["## Where answers came from", *table("Condition", [*SOURCES, "precision of episodes"], sources)]
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def plot(summary: Dict[str, Any], path: Path) -> None:
@@ -220,22 +230,27 @@ def plot(summary: Dict[str, Any], path: Path) -> None:
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    colors = dict(zip(CONDITIONS, ("#257de0", "#f47230", "#00b894")))
-    labels = dict(zip(CONDITIONS, ("Baseline", "Episodic", "Episodic, no context cue")))
-    markers = dict(zip(CONDITIONS, "osD"))
+    # The no-context control is in the report; five lines would hide each other.
+    shown = {
+        BASELINE: ("Baseline", "#257de0", "o"),
+        EPISODIC: ("Episodic", "#f47230", "s"),
+        SPREADING: ("Spreading", "#00b894", "D"),
+        EPISODIC_SPREADING: ("Episodic + spreading", "#f2a600", "^"),
+    }
     ink, muted = "#191919", "#666666"
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), facecolor="#ffffff")
     panels = (("ambiguous_meaning_accuracy", "Meaning accuracy on ambiguous words", (0, 1.05)),
               ("time", "Simulated response time, all words (s)", (0, None)))
     for axis, (metric, title, limits) in zip(axes, panels):
-        for condition in CONDITIONS:
+        for condition, (label, color, marker) in shown.items():
             blocks = summary["conditions"][condition]["by_block"]
             x = np.array([int(b) for b in blocks], dtype=float)
             y = np.array([blocks[b][metric]["mean"] for b in blocks])
             ci = np.array([blocks[b][metric]["ci95"] for b in blocks])
-            axis.errorbar(x, y, yerr=[y - ci[:, 0], ci[:, 1] - y], color=colors[condition], linewidth=2,
-                          marker=markers[condition], markersize=8, markeredgecolor="#ffffff",
-                          elinewidth=1.2, label=labels[condition])
+            axis.errorbar(x, y, yerr=[y - ci[:, 0], ci[:, 1] - y], color=color, linewidth=2,
+                          marker=marker, markersize=8, markeredgecolor="#ffffff",
+                          linestyle="--" if condition == EPISODIC_SPREADING else "-",
+                          elinewidth=1.2, label=label)
         axis.axvline(LEARNING_BLOCKS + 0.5, color="#c2c2c2", linewidth=1, linestyle="--")
         axis.text(LEARNING_BLOCKS + 0.45, 0.03, "24 h pause", transform=axis.get_xaxis_transform(),
                   ha="right", color=muted, fontsize=9)
@@ -250,7 +265,7 @@ def plot(summary: Dict[str, Any], path: Path) -> None:
             axis.spines[side].set_visible(False)
         axis.spines["bottom"].set_color("#c2c2c2")
     handles, names = axes[0].get_legend_handles_labels()
-    fig.legend(handles, names, loc="lower center", ncol=3, frameon=False, labelcolor=ink)
+    fig.legend(handles, names, loc="lower center", ncol=len(shown), frameon=False, labelcolor=ink)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(path, dpi=200)
     plt.close(fig)
@@ -259,7 +274,7 @@ def plot(summary: Dict[str, Any], path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=200, help="simulated runs per condition")
-    parser.add_argument("--sweep", action="store_true", help="also run the parameter sweep")
+    parser.add_argument("--sweep", action="store_true", help="also run the parameter sweeps")
     parser.add_argument("--sweep-runs", type=int, default=20, help="runs per condition and sweep cell")
     parser.add_argument("--workers", type=int, default=os.cpu_count())
     parser.add_argument("--out", type=Path, default=Path("outputs"))
@@ -287,9 +302,11 @@ def main() -> None:
     print(report)
 
     if args.sweep:
-        sweep = run_sweep(args.sweep_runs, args.workers)
-        sweep.to_csv(args.out / "sweep.csv", index=False, float_format="%.4f")
-        print(sweep.to_string(index=False, float_format="%.3f"))
+        for name, grid, contrast in (("sweep", SWEEP, MAIN_CONTRAST),
+                                     ("sweep_association", ASSOCIATION_SWEEP, SPREADING_CONTRAST)):
+            sweep = run_sweep(grid, contrast, args.sweep_runs, args.workers)
+            sweep.to_csv(args.out / f"{name}.csv", index=False, float_format="%.4f")
+            print(sweep.to_string(index=False, float_format="%.3f"))
 
     if args.llm_analysis:
         from modules.openai_client import query_openai

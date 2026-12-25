@@ -9,6 +9,11 @@ Strategy order:
 3. otherwise apply the default rule: final -s means plural, else singular.
 The regular rule applies only when retrieval fails, as in the blocking account
 used by Taatgen and Anderson (2002).
+
+In the spreading conditions the context also primes the lexicon. The goal holds
+the context as a topic chunk, and each sense of an ambiguous word is linked to
+its topic beforehand, so ACT-R's spreading activation favours the related sense.
+This stands for general knowledge ("aviation goes with the turning sense").
 """
 import math
 from dataclasses import asdict, dataclass
@@ -21,9 +26,12 @@ from modules.episodic_memory import EPISODE, EpisodicMemory
 BASELINE = "baseline"
 EPISODIC = "episodic"
 EPISODIC_NO_CONTEXT = "episodic_no_context"
-CONDITIONS = (BASELINE, EPISODIC, EPISODIC_NO_CONTEXT)
+SPREADING = "spreading"
+EPISODIC_SPREADING = "episodic_spreading"
+CONDITIONS = (BASELINE, EPISODIC, EPISODIC_NO_CONTEXT, SPREADING, EPISODIC_SPREADING)
 
 LEXICAL = "lexical"
+NEUTRAL = "neutral"  # context label of words with one modelled meaning
 SOURCES = (EPISODE, LEXICAL, "rule")
 
 # Lifetime exposure of a 15-year-old speaker, from Brasoveanu and Dotlacil
@@ -40,6 +48,8 @@ class Parameters:
     noise: float = 0.25
     threshold: float = -5.0
     rule_firing: float = 0.05
+    # Maximum associative strength S; used only in the spreading conditions.
+    association: float = 1.6
     # None ties F to the threshold: F = 0.35 * exp(threshold).
     latency_factor: Optional[float] = None
 
@@ -139,6 +149,8 @@ class AgentModel:
         self.parameters = parameters
         self.clock = 0.0
 
+        self.spreading = condition in (SPREADING, EPISODIC_SPREADING)
+
         self.model = actr.ACTRModel(
             subsymbolic=True,
             baselevel_learning=True,
@@ -150,12 +162,18 @@ class AgentModel:
             retrieval_threshold=parameters.threshold,
             latency_factor=parameters.resolved_latency_factor,
             rule_firing=parameters.rule_firing,
+            # Total source activation W = 1. Only slots that hold a chunk spread,
+            # and `topic` is the only such slot.
+            buffer_spreading_activation={"g": 1} if self.spreading else {},
+            strength_of_association=parameters.association,
         )
-        actr.chunktype("trial", "stage form context final_s meaning number source")
-        actr.chunktype(LEXICAL, "kind form meaning number")
+        actr.chunktype("topic", "label")
+        actr.chunktype("trial", "stage form context topic final_s meaning number source")
+        actr.chunktype(LEXICAL, "kind form meaning number topic")
         actr.chunktype("episode", "kind form context meaning number event")
 
-        self.episodic_memory = None if condition == BASELINE else EpisodicMemory(self.model.decmem)
+        episodic = condition not in (BASELINE, SPREADING)
+        self.episodic_memory = EpisodicMemory(self.model.decmem) if episodic else None
         self._add_lexicon(items)
         self._add_productions()
 
@@ -166,17 +184,23 @@ class AgentModel:
                 self.model.decmem.add(chunk, [])  # no uses yet within the experiment
                 self.model.decmem.add_activation(chunk, prior_activation(item, self.parameters.decay))
 
-    @staticmethod
-    def _lexical_chunk(item: Dict[str, Any]):
+    def _topic(self, context: str) -> Dict[str, Any]:
+        """The topic slot, or nothing when context has nothing to spread to."""
+        if not self.spreading or context == NEUTRAL:
+            return {}
+        return {"topic": actr.makechunk(typename="topic", label=context)}
+
+    def _lexical_chunk(self, item: Dict[str, Any]):
         return actr.makechunk(typename=LEXICAL, kind=LEXICAL, form=item["form"],
-                              meaning=item["meaning"], number=item["number"])
+                              meaning=item["meaning"], number=item["number"],
+                              **self._topic(item["context"]))
 
     def _add_productions(self) -> None:
         add = self.model.productionstring
-        if self.condition == BASELINE:
+        if not self.episodic_memory:
             add(name="request_lexical", string=_request(LEXICAL, "start", "lexicon", False, False))
         else:
-            use_context = self.condition == EPISODIC
+            use_context = self.condition != EPISODIC_NO_CONTEXT
             add(name="request_episode", string=_request(EPISODE, "start", "episodic", False, use_context))
             add(name="use_episode", string=_respond_from(EPISODE, "episodic"))
             add(name="episode_failed", string=_request(LEXICAL, "episodic", "lexicon", True, False))
@@ -188,7 +212,8 @@ class AgentModel:
         """Run one trial. Only the form and the context are given to the agent."""
         goal, retrieval = self.model.goal, self.model.retrieval
         goal.add(actr.makechunk(typename="trial", stage="start", form=form, context=context,
-                                final_s="yes" if form.endswith("s") else "no"))
+                                final_s="yes" if form.endswith("s") else "no",
+                                **self._topic(context)))
         start = self.clock
         simulation = self.model.simulation(initial_time=start, trace=trace, gui=False)
         # Step event by event: `simulation.run(t)` would move the clock on to `t`.

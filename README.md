@@ -6,34 +6,39 @@ This project asks:
 
 The agent is built with [pyactr](https://github.com/jakdot/pyactr), a Python implementation of the ACT-R cognitive architecture.
 
-> **The results in `paper/Final_Report.pdf` are not valid.** Its 45% speedup and 100% accuracy came from errors in the original code. [paper/ERRATA.md](paper/ERRATA.md) explains each one. The code and results described here replace them.
+> **The results in `paper/Final_Report.pdf` are not valid.** Its 45% speedup and 100% accuracy came from errors in the original code. [paper/ERRATA.md](paper/ERRATA.md) explains each one. The corrected paper is [paper/revised/main.pdf](paper/revised/main.pdf).
 
 ## Findings
 
 Means over 200 simulated runs per condition, with bootstrap 95% intervals. The full tables are in [results/report.md](results/report.md).
 
-| | Baseline | Episodic | Episodic, no context cue |
+| Condition | Meaning accuracy, ambiguous words | Agreement accuracy, all words | Simulated response time (s) |
 |---|---|---|---|
-| Meaning accuracy, ambiguous words | 0.321 [0.316, 0.326] | 0.881 [0.879, 0.883] | 0.306 [0.302, 0.309] |
-| Agreement accuracy, all words | 0.993 | 0.993 | 0.993 |
-| Simulated response time (s) | 0.118 [0.118, 0.118] | 0.217 [0.216, 0.217] | 0.185 [0.185, 0.186] |
+| Baseline | 0.321 [0.316, 0.326] | 0.993 | 0.118 [0.118, 0.118] |
+| Episodic | 0.881 [0.879, 0.883] | 0.993 | 0.217 [0.216, 0.217] |
+| Episodic, no context cue | 0.306 [0.302, 0.309] | 0.993 | 0.185 [0.185, 0.186] |
+| Spreading | 0.512 [0.506, 0.517] | 0.993 | 0.117 [0.117, 0.117] |
+| Episodic + spreading | 0.909 [0.907, 0.911] | 0.993 | 0.216 [0.216, 0.217] |
+
+"Spreading" lets the context prime the lexicon through ACT-R's spreading activation. It stands for general knowledge, such as *aviation* going with the turning sense of *bank*.
 
 ![Accuracy and response time by block](results/results.png)
 
 - **Episodic memory made the agent more accurate, not faster.** It was slower in every block, because a failed search for an episode costs time before the lexicon is tried.
 - **The gain appears only after a word has been seen in that context.** In block 1, accuracy is the same as the baseline (0.299 and 0.298). From block 2 it is 1.000.
 - **The gain comes from the context cue.** Without that cue, episodes do not help. In block 1 they hurt (0.149), because the agent repeats whichever meaning of the word it saw last.
+- **The gain shrinks as general knowledge gets stronger.** Over spreading activation, episodes add 0.40 at the published association strength (S = 1.6), 0.11 at S = 3 and nothing at S = 5. The time cost stays the same. See [results/sweep_association.csv](results/sweep_association.csv).
 - **Episodes mostly survive a simulated 24-hour pause.** Accuracy is 0.989 afterwards, but responses are slower (0.263 s, against 0.111 s before the pause).
 - **Agreement accuracy does not differ.** Every ambiguous item is singular, so this measure cannot separate the conditions.
 
-The accuracy gain held in all 27 settings of the [parameter sweep](results/sweep.csv) (0.40 to 0.55), and so did the slowdown (0.07 to 0.17 s).
+Against the baseline, the accuracy gain held in all 27 settings of the [parameter sweep](results/sweep.csv) (0.40 to 0.55), and so did the slowdown (0.07 to 0.17 s).
 
 ### What this does not show
 
 - **These are simulations, not human data.** The model was not fitted to any human results. The intervals describe simulation noise only.
 - **The size of the gain follows from the design.** Contexts are repeated exactly, and only episodes store them. The result shows that the mechanism works and what it costs. It does not show how large the effect would be in people.
-- **There is no generalisation to new contexts.** The agent matches context labels exactly.
-- **The baseline has no other way to use context.** ACT-R's spreading activation could also give it one, and that comparison has not been run.
+- **Episodes do not generalise to new contexts.** The agent matches context labels exactly.
+- **The links used by spreading activation were assigned, not measured.** Each ambiguous meaning is linked to one context, all with equal strength.
 - **Whether episodic memory explains such effects in people is debated.** Rodd et al. (2013) argued against an episodic account of word-meaning priming. Gaskell et al. (2019) argued for one based on context.
 
 ## How it works
@@ -41,10 +46,10 @@ The accuracy gain held in all 27 settings of the [parameter sweep](results/sweep
 On each trial the agent sees a word form and a context label. It must give the meaning and the grammatical number. The goal never contains the answer.
 
 1. **Episode** (episodic conditions only): recall an earlier event with this word, and with this context unless the context cue is removed.
-2. **Lexicon**: recall a lexical entry for the word. Entries do not store context.
+2. **Lexicon**: recall a lexical entry for the word. In the spreading conditions, the context also raises the activation of the related meaning.
 3. **Default rule**: if both fail, a final *-s* means plural, and anything else is singular. Using the rule only when retrieval fails follows the blocking account in Taatgen and Anderson (2002).
 
-The agent then gets feedback. In every condition this strengthens the correct lexical entry, or creates one for a new word. The episodic conditions also store the event as its own trace (Logan, 1988). That is their only advantage.
+The agent then gets feedback. In every condition this strengthens the correct lexical entry, or creates one for a new word. The episodic conditions also store the event as its own trace (Logan, 1988). That is the only difference between an episodic condition and its reference.
 
 Each run has 25 items, shown in random order in each of 6 blocks. A 24-hour pause comes before the last block. Trial order is matched across conditions.
 
@@ -55,12 +60,13 @@ Each run has 25 items, shown in random order in each of 6 blocks. A 24-hour paus
 | Decay *d* | 0.5 | Recommended value, ACT-R tutorial, unit 4 |
 | Activation noise *s* | 0.25 | Typical value, Taatgen, Lebiere and Anderson, "Modeling paradigms in ACT-R" |
 | Rule firing | 0.05 s | ACT-R and pyactr default |
+| Association strength *S* | 1.6 | Fan-effect model, ACT-R tutorial, unit 5. The tutorial recommends no value, so it is also swept from 1 to 5 |
 | Latency factor *F* | 0.35·e^τ | General relation given by Brasoveanu (ACT-R handout) |
 | Retrieval threshold *τ* | −5 | **Our choice.** Below the prior activation of every known word (lowest: −4.11) |
 | Time between trials | 5 s | **Our choice** |
 | Lifetime exposure | 112.5 million words in 15 years | Brasoveanu and Dotlačil (2020), ch. 7 |
 
-The sweep varies *τ* (−4, −5, −6), *s* (0.1, 0.25, 0.5) and *d* (0.4, 0.5, 0.6), with 20 runs per condition in each setting.
+The main sweep varies *τ* (−4, −5, −6), *s* (0.1, 0.25, 0.5) and *d* (0.4, 0.5, 0.6), with 20 runs per condition in each setting.
 
 ### Stimuli
 
@@ -86,7 +92,7 @@ Run the experiment (about a minute on 4 cores). Output goes to `outputs/`:
 python main.py
 ```
 
-Reproduce everything in `results/`, including the sweep (about 3 minutes on 4 cores):
+Reproduce everything in `results/`, including the sweeps (about 4 minutes on 4 cores):
 
 ```bash
 python main.py --sweep --out results
@@ -99,15 +105,22 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+Build the corrected paper (run twice, needs the IEEEtran class):
+
+```bash
+cd paper/revised && pdflatex main.tex
+```
+
 `--llm-analysis` adds commentary from an OpenAI model. It is optional, and no result depends on it. It needs `pip install -r requirements-llm.txt` and an `OPENAI_API_KEY`.
 
 ## References
 
+- ACT-R Research Group. *ACT-R Tutorial*, units 4 and 5. http://act-r.psy.cmu.edu/
 - Berko, J. (1958). The child's learning of English morphology. *Word, 14*(2–3), 150–177. https://doi.org/10.1080/00437956.1958.11659661
 - Brasoveanu, A. *Intro to the ACT-R subsymbolic level for declarative memory* (handout). https://people.ucsc.edu/~abrsvn/ACT-R_subsymbolic_3.pdf
 - Brasoveanu, A., & Dotlačil, J. (2020). *Computational Cognitive Modeling and Linguistic Theory*. Springer. https://doi.org/10.1007/978-3-030-31846-8
 - Fellbaum, C. (Ed.) (1998). *WordNet: An Electronic Lexical Database*. MIT Press.
-- Gaskell, M. G., Cairney, S. A., & Rodd, J. M. (2019). Contextual priming of word meanings is stabilized over sleep. *Cognition, 182*, 109–126. https://eprints.whiterose.ac.uk/135394/
+- Gaskell, M. G., Cairney, S. A., & Rodd, J. M. (2019). Contextual priming of word meanings is stabilized over sleep. *Cognition, 182*, 109–126. https://doi.org/10.1016/j.cognition.2018.09.007
 - Logan, G. D. (1988). Toward an instance theory of automatization. *Psychological Review, 95*(4), 492–527. https://doi.org/10.1037/0033-295X.95.4.492
 - Rodd, J. M., Lopez Cutrin, B., Kirsch, H., Millar, A., & Davis, M. H. (2013). Long-term priming of the meanings of ambiguous words. *Journal of Memory and Language, 68*(2), 180–198. https://doi.org/10.1016/j.jml.2012.08.002
 - Speer, R. (2022). *rspeer/wordfreq: v3.0* [Software]. https://doi.org/10.5281/zenodo.7199437

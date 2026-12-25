@@ -1,6 +1,6 @@
 # Errata for `Final_Report.pdf`
 
-The PDF is unchanged. Its results came from the code at commit `fd988be`, which had the errors below. **Its main conclusions are not supported.** The corrected experiment is described in the [README](../README.md).
+The PDF is unchanged. Its results came from the code at commit `fd988be`, which had the errors below. **Its main conclusions are not supported.** The corrected paper is [revised/main.pdf](revised/main.pdf), and its source is `revised/main.tex`.
 
 Each check below was run on that commit with pyactr 0.3.3. The commit now has 32 test cases, and the paper reports 26.
 
@@ -69,6 +69,6 @@ Every trial restarted the clock at 0.1 s, and stored chunks were stamped with ti
 |---|---|
 | Episodic memory cuts processing time by 45% | Wrong. In the corrected model it is slower in every block. |
 | 100% accuracy in all categories | Wrong. It was guaranteed by the scoring. |
-| Strongest benefit for ambiguous words | Not supported by the original data. The corrected model does show it, for contexts already seen. |
+| Strongest benefit for ambiguous words | Not supported by the original data. The corrected model shows it for contexts already seen, unless general knowledge already settles the meaning. |
 | Retrieval accuracy varies by category | Wrong. See error 5. |
 | Supports generalisation | Not supported. In the corrected model, new contexts give no benefit. |
