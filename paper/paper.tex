@@ -20,7 +20,7 @@ yaima@gatech.edu}}
 \maketitle
 
 \begin{abstract}
-This study explores how episodic memory affects an ACT-R agent, implemented in pyactr, that interprets nouns whose meaning depends on context. It replaces an earlier version whose results, a 45\% speedup with 100\% accuracy, were caused by implementation errors. In the corrected experiment the agent sees a word and a context label, answers from memory, and receives feedback. Over 200 simulated runs per condition, episodic memory raised meaning accuracy on ambiguous words from 0.321 to 0.881, and slowed responses from 0.118~s to 0.217~s of simulated time. The gain appeared only after a word had been seen in the same context, and it disappeared when episodes were retrieved without a context cue. When general knowledge could also use context, through spreading activation, episodic memory still helped at a published association strength (0.909 against 0.512), but its benefit shrank to zero as associations grew stronger. In this model, episodic memory trades time for accuracy, and it matters most where general knowledge does not already settle the meaning. These are simulation results and have not been compared with human data.
+This study explores how episodic memory affects an ACT-R agent, implemented in pyactr, that interprets nouns whose meaning depends on context. It replaces an earlier version whose results, a 45\% speedup with 100\% accuracy, were caused by implementation errors. In the corrected experiment the agent sees a word and a context label, answers from memory, and receives feedback. Over 200 simulated runs per condition, episodic memory raised meaning accuracy on ambiguous words from 0.321 to 0.881, and slowed responses from 0.118~s to 0.217~s of simulated time. The gain appeared only after a word had been seen in the same context, and it disappeared when episodes were retrieved without a context cue. When general knowledge could also use context, through spreading activation, episodic memory still helped at a published association strength (0.909 against 0.512), but its benefit shrank to zero as associations grew stronger. In this model, episodic memory trades time for accuracy, and it matters most where general knowledge does not already settle the meaning. A comparison with published word-meaning priming results showed the limits of this mechanism: trying episodes first predicted about 80 points of priming one minute after a single exposure, where people showed 15.
 \end{abstract}
 
 \section{Introduction}
@@ -32,7 +32,8 @@ The contributions are:
 \begin{itemize}
 \item an episodic memory for pyactr made of ordinary declarative chunks, so that ACT-R's own equations govern its retrieval;
 \item an experiment in which the agent is never given the answer, with a control that removes the context cue;
-\item a comparison with spreading activation, the mechanism ACT-R already has for context effects.
+\item a comparison with spreading activation, the mechanism ACT-R already has for context effects;
+\item a test against published human results on word-meaning priming.
 \end{itemize}
 
 \section{Background and Core Concepts}
@@ -182,10 +183,53 @@ $S$ & Spreading & Episodic + spreading & Difference \\
 \subsection{Sensitivity to Other Parameters}
 The comparison of the episodic condition with the baseline was repeated at 27 combinations of $\tau$ ($-4$, $-5$, $-6$), $s$ (0.1, 0.25, 0.5) and $d$ (0.4, 0.5, 0.6), with 20 runs per condition. The accuracy gain ranged from 0.40 to 0.55, and the added time from 0.07 to 0.17~s.
 
+\subsection{Comparison with Human Data}
+In word-meaning priming studies, people hear a sentence that uses an ambiguous word in its less common meaning. Later they hear the word alone and say the first related word they think of. Priming is the rise in responses that fit the primed meaning. We compared the model with the published group results of Rodd et al.\ (Experiment~2)~\cite{rodd2016} and Gaskell et al.~\cite{gaskell2019}.
+
+The simulations used the 88 ambiguous words of Rodd et al., with frequencies from wordfreq, for both studies. Hearing a sentence was modelled as one presentation of the primed meaning, plus one stored episode where the model has episodes. The word was then tested without a context, so episodes were retrieved by word only. The relative frequency of each word's two meanings was set to match the \emph{unprimed} human rate. Nothing was fitted to the primed results, and all other parameters are those of Table~\ref{tab:parameters}. Three models were compared: the lexicon only, episodes tried before the lexicon, and a single retrieval in which episodes and lexical entries compete. The last was added for this test.
+
+\begin{table}[t]
+\caption{Word-Meaning Priming in Percentage Points: People and Models (200 Simulated Participants)}
+\label{tab:human}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Delay & People & Lexicon & Episodes & Episodes \\
+ & & only & first & compete \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Rodd et al.~\cite{rodd2016}}} \\
+1 min & 15.0 & 37.5 & 79.8 & 39.5 \\
+20 min & 8.2 & 15.7 & 79.6 & 17.5 \\
+40 min & 7.8 & 12.2 & 78.8 & 13.2 \\
+\multicolumn{5}{@{}l}{\emph{Gaskell et al.~\cite{gaskell2019}}} \\
+15 min & 2 to 10 & 18.8 & 74.6 & 18.7 \\
+2 h & 1, 4* & 8.4 & 68.4 & 9.3 \\
+12 h & 2, 8* & 4.6 & 17.5 & 4.1 \\
+24 h & 3*, 10* & 3.0 & 7.9 & 2.0 \\
+\midrule
+Error & & 10.7 & 58.5 & 11.2 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\footnotesize * Group slept during the delay. At 24 h, the 3-point group stayed awake first and the 10-point group slept first. Error is the root mean squared error over all human values.
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{human.png}
+\caption{Word-meaning priming in people and in the models. Each circle is one published group value. The spacing of delays is not to scale. Model error bars are 95\% intervals and describe simulation noise only.}
+\label{fig:human}
+\end{figure*}
+
+No model matched people at the standard parameters (Table~\ref{tab:human}, Fig.~\ref{fig:human}). Trying episodes first predicted 75 to 80 points of priming within the first hour, against 2 to 15 in people. Its error was at least 33 points at all 36 combinations of $\tau$, $s$ (0.1, 0.25, 0.4, 0.5) and $d$ tested. The other two models had the right direction, with priming that fades within hours, but in the first hour it was about 1.5 to 3 times as strong as in people. Their errors (10.7 and 11.2) were larger than that of predicting no priming at all (7.5). They fell to 3.6 with slower decay ($d=0.4$), but that value was found by looking at the human data, so it is not a test of the models. Letting episodes compete added almost nothing to the lexicon alone. No model has a mechanism for sleep, so none can explain why priming lasted in people who slept soon after the sentence.
+
 \section{Discussion}
 In this model episodic memory makes the agent more accurate and slower. The earlier claim of a speedup is reversed. The cost follows from ACT-R's serial retrieval: searching for an episode before the lexicon adds time whenever the search fails, and an old episode is slow to retrieve. A model in which retrieval races against other processing, as in instance theory~\cite{logan1988}, might not show this cost. Rickard's results, however, were consistent with carrying out only one strategy at a time~\cite{rickard1997}.
 
 The benefit is specific. It needs a repeated context and a context cue. It is also conditional on what the agent already knows. When general associations between contexts and meanings are strong, they resolve the word on first encounter and episodes add only delay. Episodic memory is most useful for meanings that general knowledge does not yet favour, such as the rare senses of \emph{bank} in this study. This fits the view that fast learning of specifics complements slowly acquired general knowledge~\cite{kumaran2016}.
+
+The human data argue against the way episodes are used here. An agent that always trusts a retrieved episode follows a single experience almost completely, while people shift only slightly. The gains reported above should therefore be read as what the mechanism can do for an artificial agent, not as a model of how people use episodic memory. The data do not rule out a role for episodes. They rule out this strategy when the word is the only cue. With a strict context cue, a word tested alone would match no episode, and the model would behave like the lexicon alone.
 
 \section{Corrections to the Earlier Version}
 \label{sec:corrections}
@@ -200,7 +244,7 @@ The main errors are listed here. The errata file in the repository (\texttt{ERRA
 
 \section{Limitations and Future Research Directions}
 \begin{itemize}
-\item \textbf{No human data.} The model was not fitted to or compared with human performance. Doing so, for example with word-meaning priming data, is the most important next step.
+\item \textbf{Limited human comparison.} It uses published group averages, not individual responses. The learning experiment itself has no human counterpart. The model treats every sentence as fully attended, and the 15-minute delay in Gaskell et al.\ is our estimate from their procedure. The next step is a model that weighs an episode against general knowledge, tested on data not used to build it.
 \item \textbf{Effect size follows from the design.} Contexts repeat exactly, and only episodes store them. The size of the effect should not be generalised.
 \item \textbf{Exact contexts.} Episodes match context labels exactly, so they do not generalise to similar contexts. ACT-R's partial matching could relax this, given measured similarities.
 \item \textbf{Assumed associations.} In the spreading conditions, each ambiguous meaning is linked to one context with equal strength. These links were assigned, not measured.
@@ -208,7 +252,7 @@ The main errors are listed here. The errata file in the repository (\texttt{ERRA
 \end{itemize}
 
 \section{Conclusion}
-Adding episodic memory to this ACT-R agent improved its choice of meaning for ambiguous words in contexts it had met before, at the cost of slower responses. The improvement depended on the context cue, survived a simulated day, and vanished when general knowledge was strong enough to resolve the words by itself. The earlier report's claims of faster processing and perfect accuracy are withdrawn.
+Adding episodic memory to this ACT-R agent improved its choice of meaning for ambiguous words in contexts it had met before, at the cost of slower responses. The improvement depended on the context cue, survived a simulated day, and vanished when general knowledge was strong enough to resolve the words by itself. Compared with people, however, a model that tries episodes first relies far too heavily on a single experience. The earlier report's claims of faster processing and perfect accuracy are withdrawn.
 
 \section*{Acknowledgment}
 I thank the developers of pyactr and the Python scientific computing community, and my professors at the Georgia Institute of Technology for their guidance and support. The earlier version also acknowledged Grammarly, Otter.ai, Speechify, Claude and ChatGPT.

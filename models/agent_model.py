@@ -29,6 +29,9 @@ EPISODIC_NO_CONTEXT = "episodic_no_context"
 SPREADING = "spreading"
 EPISODIC_SPREADING = "episodic_spreading"
 CONDITIONS = (BASELINE, EPISODIC, EPISODIC_NO_CONTEXT, SPREADING, EPISODIC_SPREADING)
+# Used only in the comparison with human data (human_comparison.py): one request
+# by word form, so episodes and lexical entries compete on activation.
+COMPETING = "competing"
 
 LEXICAL = "lexical"
 NEUTRAL = "neutral"  # context label of words with one modelled meaning
@@ -140,11 +143,42 @@ def _default_rule(final_s: str, number: str) -> str:
     """
 
 
+_REQUEST_ANY = """
+    =g>
+        isa trial
+        stage start
+        form =f
+    ==>
+    =g>
+        isa trial
+        stage lexicon
+    +retrieval>
+        form =f
+"""
+
+_USE_ANY = """
+    =g>
+        isa trial
+        stage lexicon
+    =retrieval>
+        kind =k
+        meaning =m
+        number =n
+    ==>
+    =g>
+        isa trial
+        stage done
+        meaning =m
+        number =n
+        source =k
+"""
+
+
 class AgentModel:
     def __init__(self, items: List[Dict[str, Any]], condition: str = EPISODIC,
                  parameters: Parameters = Parameters()):
-        if condition not in CONDITIONS:
-            raise ValueError(f"Unknown condition {condition!r}; expected one of {CONDITIONS}")
+        if condition not in (*CONDITIONS, COMPETING):
+            raise ValueError(f"Unknown condition {condition!r}; expected one of {(*CONDITIONS, COMPETING)}")
         self.condition = condition
         self.parameters = parameters
         self.clock = 0.0
@@ -197,14 +231,18 @@ class AgentModel:
 
     def _add_productions(self) -> None:
         add = self.model.productionstring
-        if not self.episodic_memory:
+        if self.condition == COMPETING:
+            add(name="request_any", string=_REQUEST_ANY)
+            add(name="use_any", string=_USE_ANY)
+        elif not self.episodic_memory:
             add(name="request_lexical", string=_request(LEXICAL, "start", "lexicon", False, False))
         else:
             use_context = self.condition != EPISODIC_NO_CONTEXT
             add(name="request_episode", string=_request(EPISODE, "start", "episodic", False, use_context))
             add(name="use_episode", string=_respond_from(EPISODE, "episodic"))
             add(name="episode_failed", string=_request(LEXICAL, "episodic", "lexicon", True, False))
-        add(name="use_lexical", string=_respond_from(LEXICAL, "lexicon"))
+        if self.condition != COMPETING:
+            add(name="use_lexical", string=_respond_from(LEXICAL, "lexicon"))
         add(name="default_plural", string=_default_rule("yes", "pl"))
         add(name="default_singular", string=_default_rule("no", "sg"))
 

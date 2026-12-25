@@ -49,6 +49,7 @@ build/
 /outputs/
 !/results/*.png
 !/results/sweep*.csv
+!/results/human_sweep.csv
 
 # Corrected paper
 !/paper/*.pdf
