@@ -1,4 +1,4 @@
-% Corrected version of ../Final_Report.pdf. Builds with pdflatex (run twice).
+% Builds with pdflatex (run twice).
 \documentclass[conference]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -65,16 +65,18 @@ Applying the regular rule only when retrieval fails follows the blocking account
 \subsection{Learning}
 After each response the agent receives feedback. In every condition this adds a presentation to the correct lexical entry, or creates the entry if the word is new. In the episodic conditions the event is also stored as its own chunk, with the word, context, meaning, number and a unique event label. This is the only difference between an episodic condition and its reference.
 
+Retrieval is also practice. As is standard in ACT-R, a chunk that has been retrieved returns to declarative memory after the response and gains a presentation, even if it gave a wrong answer.
+
 \subsection{Activation}
 The activation of chunk $i$ is
 \begin{equation}
 A_i = \ln\Bigl(\sum_j t_j^{-d} + e^{P_i}\Bigr) + W(S - \ln \mathit{fan}_i) + \epsilon ,
 \end{equation}
-where $t_j$ is the time since its $j$th presentation in the experiment, $d$ is decay, $P_i$ is prior activation, and $\epsilon$ is logistic noise with scale $s$. The middle term is spreading activation. It applies only in the spreading conditions, and only to a lexical entry linked to the current context. Here $W=1$ and $\mathit{fan}_i=2$ for every linked entry. A chunk is retrieved if it is the most active match and $A_i$ reaches the threshold $\tau$. Retrieval takes $Fe^{-A_i}$ seconds, and a failure takes $Fe^{-\tau}$.
+where $t_j$ is the time since its $j$th presentation in the experiment, $d$ is decay, $P_i$ is prior activation (below), and $\epsilon$ is logistic noise with scale $s$. The term $e^{P_i}$ applies only to words known before the experiment, and is absent for new words and episodes. The middle term is spreading activation. It applies only in the spreading conditions, and only to a lexical entry linked to the current context. Here $W=1$ and $\mathit{fan}_i=2$ for every linked entry. A chunk is retrieved if it is the most active match and $A_i$ reaches the threshold $\tau$. Retrieval takes $Fe^{-A_i}$ seconds, and a failure takes $Fe^{-\tau}$. Response time is the sum of the retrieval times and 0.05~s for each production that fires.
 
-Prior activation stands for a lifetime of exposure. With $n$ evenly spaced uses over $L$ seconds,
+Prior activation stands for a lifetime of exposure. For $n$ evenly spaced uses over $L$ seconds, ACT-R approximates it as
 \begin{equation}
-P_i = \ln\frac{n}{1-d} - d\ln L .
+P_i \approx \ln\frac{n}{1-d} - d\ln L .
 \end{equation}
 Following Brasoveanu and Dotla\v{c}il~\cite{brasoveanu2020}, a 15-year-old speaker is assumed to have met 112.5 million words. The count $n$ is this total times the word's relative frequency, times the share of its uses that carry the given meaning.
 
@@ -144,7 +146,7 @@ Episodic + spreading & 0.909 [0.907, 0.911] & 0.993 [0.993, 0.993] & 0.216 [0.21
 \subsection{Accuracy}
 Episodic memory raised meaning accuracy on ambiguous words by 0.560 [0.556, 0.565] over the baseline (Table~\ref{tab:overall}). The gain depended on experience (Fig.~\ref{fig:blocks}). In block~1, when no context had been seen before, accuracy was 0.299, against 0.298 for the baseline. From block~2 it was 1.000.
 
-The gain also depended on the context cue. Without it, accuracy was slightly below the baseline overall ($-0.015$ [$-0.021$, $-0.010$]) and well below it in block~1 (0.149), because the agent repeated the meaning of the word that it had met last.
+The gain also depended on the context cue. Without it, accuracy was slightly below the baseline overall ($-0.015$ [$-0.021$, $-0.010$]) and well below it in block~1 (0.149), because any episode of the word retrieved in that block came from another context and so held another meaning.
 
 Agreement accuracy did not differ between conditions. All ambiguous items are singular, so this measure cannot separate them.
 
@@ -187,7 +189,7 @@ The benefit is specific. It needs a repeated context and a context cue. It is al
 
 \section{Corrections to the Earlier Version}
 \label{sec:corrections}
-The main errors were as follows. The file \texttt{paper/ERRATA.md} in the repository gives the full list and the checks behind it.
+The main errors are listed here. The errata file in the repository (\texttt{ERRATA.md}) has the full list and the checks behind it.
 \begin{itemize}
 \item \textbf{Accuracy.} The goal chunk already held the correct answer. With every lexical entry deliberately made wrong, the earlier baseline still scored 32 of 32.
 \item \textbf{Processing time.} A baseline rule fired repeatedly until the simulator's one-second limit. With only that rule fixed, the baseline was the faster condition. The measure was also computer time, not simulated time.
@@ -215,7 +217,7 @@ I thank the developers of pyactr and the Python scientific computing community, 
 Claude, by Anthropic, was used to find the errors in the earlier version, to write the code for the corrected experiment, to run it, and to draft this version of the paper.
 
 \section*{Code and Data Availability}
-Code, stimuli, results and tests are available at \url{https://github.com/Yaima/episodic-memory-pyactr}.
+Code, stimuli, results and tests are kept in the project repository, \url{https://github.com/Yaima/episodic-memory-pyactr}.
 
 \begin{thebibliography}{99}
 \bibitem{ritter2019} F. E. Ritter, F. Tehranchi, and J. D. Oury, ``ACT-R: A cognitive architecture for modeling cognition,'' \emph{Wiley Interdisciplinary Reviews: Cognitive Science}, vol. 10, no. 3, e1488, 2019. \url{https://doi.org/10.1002/wcs.1488}

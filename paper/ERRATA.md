@@ -1,8 +1,8 @@
-# Errata for `Final_Report.pdf`
+# Errata for the original paper
 
-The PDF is unchanged. Its results came from the code at commit `fd988be`, which had the errors below. **Its main conclusions are not supported.** The corrected paper is [revised/main.pdf](revised/main.pdf), and its source is `revised/main.tex`.
+The [original paper](https://github.com/Yaima/episodic-memory-pyactr/blob/fd988be278330027b5a3073869ab89ef823a9e2d/paper/Final_Report.pdf) is no longer in the current files, but it remains in the git history. Its results came from the code at commit `fd988be`, which had the errors below. **Its main conclusions are not supported.** The corrected paper is [paper.pdf](paper.pdf), and its source is `paper.tex`.
 
-Each check below was run on that commit with pyactr 0.3.3. The commit now has 32 test cases, and the paper reports 26.
+Each check below was run on that commit with pyactr 0.3.3. The code at that commit has 32 test cases, and the original paper reports 26.
 
 ## Errors that invalidate the results
 
@@ -63,7 +63,7 @@ Every trial restarted the clock at 0.1 s, and stored chunks were stamped with ti
 - **Partial matching.** The earlier README reported 45–50% accuracy with partial matching. We could not reproduce it. Nine runs gave 18 to 26 correct out of 32 (56–81%).
 - **References.** The text mentions Tulving (1972) and Kumaran et al. (2016), but neither is in the reference list. The seven listed references are not cited in the text. The missing 2016 reference appears to be: Kumaran, D., Hassabis, D., & McClelland, J. L. (2016). What learning systems do intelligent agents need? Complementary learning systems theory updated. *Trends in Cognitive Sciences, 20*, 512–534. https://doi.org/10.1016/j.tics.2016.05.004
 
-## Claims in the paper, and where they stand
+## Claims in the original paper, and where they stand
 
 | Claim | Status |
 |---|---|

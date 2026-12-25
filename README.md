@@ -6,7 +6,9 @@ This project asks:
 
 The agent is built with [pyactr](https://github.com/jakdot/pyactr), a Python implementation of the ACT-R cognitive architecture.
 
-> **The results in `paper/Final_Report.pdf` are not valid.** Its 45% speedup and 100% accuracy came from errors in the original code. [paper/ERRATA.md](paper/ERRATA.md) explains each one. The corrected paper is [paper/revised/main.pdf](paper/revised/main.pdf).
+The paper is [paper/paper.pdf](paper/paper.pdf).
+
+> **This is a corrected version.** The [original paper](https://github.com/Yaima/episodic-memory-pyactr/blob/fd988be278330027b5a3073869ab89ef823a9e2d/paper/Final_Report.pdf) reported a 45% speedup and 100% accuracy, which came from errors in the original code. [paper/ERRATA.md](paper/ERRATA.md) explains each one.
 
 ## Findings
 
@@ -26,7 +28,7 @@ Means over 200 simulated runs per condition, with bootstrap 95% intervals. The f
 
 - **Episodic memory made the agent more accurate, not faster.** It was slower in every block, because a failed search for an episode costs time before the lexicon is tried.
 - **The gain appears only after a word has been seen in that context.** In block 1, accuracy is the same as the baseline (0.299 and 0.298). From block 2 it is 1.000.
-- **The gain comes from the context cue.** Without that cue, episodes do not help. In block 1 they hurt (0.149), because the agent repeats whichever meaning of the word it saw last.
+- **The gain comes from the context cue.** Without that cue, episodes do not help. In block 1 they hurt (0.149), because any episode of the word comes from another context and so holds another meaning.
 - **The gain shrinks as general knowledge gets stronger.** Over spreading activation, episodes add 0.40 at the published association strength (S = 1.6), 0.11 at S = 3 and nothing at S = 5. The time cost stays the same. See [results/sweep_association.csv](results/sweep_association.csv).
 - **Episodes mostly survive a simulated 24-hour pause.** Accuracy is 0.989 afterwards, but responses are slower (0.263 s, against 0.111 s before the pause).
 - **Agreement accuracy does not differ.** Every ambiguous item is singular, so this measure cannot separate the conditions.
@@ -49,7 +51,7 @@ On each trial the agent sees a word form and a context label. It must give the m
 2. **Lexicon**: recall a lexical entry for the word. In the spreading conditions, the context also raises the activation of the related meaning.
 3. **Default rule**: if both fail, a final *-s* means plural, and anything else is singular. Using the rule only when retrieval fails follows the blocking account in Taatgen and Anderson (2002).
 
-The agent then gets feedback. In every condition this strengthens the correct lexical entry, or creates one for a new word. The episodic conditions also store the event as its own trace (Logan, 1988). That is the only difference between an episodic condition and its reference.
+Recalling a chunk strengthens it, whether or not the answer was right. The agent then gets feedback. In every condition this strengthens the correct lexical entry, or creates one for a new word. The episodic conditions also store the event as its own trace (Logan, 1988). That is the only difference between an episodic condition and its reference.
 
 Each run has 25 items, shown in random order in each of 6 blocks. A 24-hour pause comes before the last block. Trial order is matched across conditions.
 
@@ -105,10 +107,10 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Build the corrected paper (run twice, needs the IEEEtran class):
+Build the paper (run twice, needs the IEEEtran class):
 
 ```bash
-cd paper/revised && pdflatex main.tex
+cd paper && pdflatex paper.tex
 ```
 
 `--llm-analysis` adds commentary from an OpenAI model. It is optional, and no result depends on it. It needs `pip install -r requirements-llm.txt` and an `OPENAI_API_KEY`.
