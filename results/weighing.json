@@ -1,0 +1,86 @@
+{
+ "human": {
+  "experiment 2": {
+   "one early": 5.0,
+   "one late": 5.0,
+   "three spaced": 13.0
+  },
+  "experiment 3": {
+   "one": 6.0,
+   "three massed": 7.0,
+   "three spaced": 12.0
+  }
+ },
+ "predictions": {
+  "weighted": {
+   "experiment 2": {
+    "one early": 5.1,
+    "one late": 6.8,
+    "three spaced": 14.7
+   },
+   "experiment 3": {
+    "one": 5.7,
+    "three massed": 14.2,
+    "three spaced": 14.2
+   }
+  },
+  "spaced": {
+   "experiment 2": {
+    "one early": 6.8,
+    "one late": 7.5,
+    "three spaced": 16.2
+   },
+   "experiment 3": {
+    "one": 7.0,
+    "three massed": 15.8,
+    "three spaced": 16.0
+   }
+  },
+  "consulted": {
+   "experiment 2": {
+    "one early": 7.1,
+    "one late": 7.1,
+    "three spaced": 7.1
+   },
+   "experiment 3": {
+    "one": 7.1,
+    "three massed": 7.1,
+    "three spaced": 7.1
+   }
+  },
+  "constant": {
+   "experiment 2": {
+    "one early": 6.5,
+    "one late": 6.5,
+    "three spaced": 6.5
+   },
+   "experiment 3": {
+    "one": 6.5,
+    "three massed": 6.5,
+    "three spaced": 6.5
+   }
+  }
+ },
+ "scores": {
+  "weighted": {
+   "fit_error": 3.89,
+   "test_error": 3.2,
+   "test_error_without_massed": 1.5
+  },
+  "spaced": {
+   "fit_error": 3.28,
+   "test_error": 4.4,
+   "test_error_without_massed": 2.7
+  },
+  "consulted": {
+   "fit_error": 4.36,
+   "test_error": 3.4,
+   "test_error_without_massed": 3.7
+  },
+  "constant": {
+   "fit_error": 3.74,
+   "test_error": 3.6,
+   "test_error_without_massed": 3.9
+  }
+ }
+}
