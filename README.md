@@ -68,6 +68,26 @@ The first three rows are from Rodd et al. (2016), Experiment 2, and the rest fro
 
 Only the *unprimed* human rate is used to set up the models. The human values are published group averages, listed with their sources in [human/priming.json](human/priming.json). The 15-minute delay is our estimate from the procedure in Gaskell et al. People really waited between sentence and test. For the models the delay is simulated by moving the model's clock forward, with no sleep and no other language in between. Both studies are simulated with the 88 words of Rodd et al.; Gaskell et al. used 87, drawn from that study and one other. Full tables are in [results/human_report.md](results/human_report.md).
 
+### Weighing experience against general knowledge
+
+[weighing.py](weighing.py) tests three models in which one experience counts for less. Each has one free number, fitted only to the two studies above. Their predictions for a third study, Betts et al. (2018), were [saved](human/frozen_predictions.json) before its results were read. Its abstract had been read, so the direction of its main finding was known.
+
+| Betts et al. (2018) | People | Weighted traces | Spacing-dependent decay | Episodes consulted sometimes | Same priming everywhere |
+|---|---|---|---|---|---|
+| Exp. 2, one early | 5 | 5.1 | 6.8 | 7.1 | 6.5 |
+| Exp. 2, one late | 5 | 6.8 | 7.5 | 7.1 | 6.5 |
+| Exp. 2, three spaced | 13 | 14.7 | 16.2 | 7.1 | 6.5 |
+| Exp. 3, one | 6 | 5.7 | 7.0 | 7.1 | 6.5 |
+| Exp. 3, three massed | 7 | 14.2 | 15.8 | 7.1 | 6.5 |
+| Exp. 3, three spaced | 12 | 14.2 | 16.0 | 7.1 | 6.5 |
+| **Error** | | **3.2** | **4.4** | **3.4** | **3.6** |
+
+![Predictions for the unseen study](results/weighing.png)
+
+- **Weighted traces predict single and spaced exposures to within 2.2 points.** Each experience adds a little to general knowledge, about 0.28 of a standard ACT-R presentation. This model has no separate episodes.
+- **They fail on massed repetition.** Three sentences in a row helped people hardly more than one, but the model predicts twice the effect.
+- **The overall lead is small.** Predicting the same priming everywhere is nearly as good (3.6 against 3.2).
+
 ## How it works
 
 On each trial the agent sees a word form and a context label. It must give the meaning and the grammatical number. The goal never contains the answer.
@@ -129,6 +149,7 @@ Compare the models with the human results (about 3 minutes on 4 cores):
 
 ```bash
 python human_comparison.py --out results
+python weighing.py --out results
 ```
 
 Run the tests:
@@ -150,11 +171,13 @@ cd paper && pdflatex paper.tex
 
 - ACT-R Research Group. *ACT-R Tutorial*, units 4 and 5. http://act-r.psy.cmu.edu/
 - Berko, J. (1958). The child's learning of English morphology. *Word, 14*(2–3), 150–177. https://doi.org/10.1080/00437956.1958.11659661
+- Betts, H. N., Gilbert, R. A., Cai, Z. G., Okedara, Z. B., & Rodd, J. M. (2018). Retuning of lexical-semantic representations: Repetition and spacing effects in word-meaning priming. *Journal of Experimental Psychology: Learning, Memory, and Cognition, 44*(7), 1130–1150. https://doi.org/10.1037/xlm0000507
 - Anderson, J. R., Bothell, D., Byrne, M. D., Douglass, S., Lebiere, C., & Qin, Y. (2004). An integrated theory of the mind. *Psychological Review, 111*(4), 1036–1060. https://doi.org/10.1037/0033-295X.111.4.1036
 - Brasoveanu, A., & Dotlačil, J. (2020). *Computational Cognitive Modeling and Linguistic Theory*. Springer. https://doi.org/10.1007/978-3-030-31846-8
 - Fellbaum, C. (Ed.) (1998). *WordNet: An Electronic Lexical Database*. MIT Press.
 - Gaskell, M. G., Cairney, S. A., & Rodd, J. M. (2019). Contextual priming of word meanings is stabilized over sleep. *Cognition, 182*, 109–126. https://doi.org/10.1016/j.cognition.2018.09.007
 - Logan, G. D. (1988). Toward an instance theory of automatization. *Psychological Review, 95*(4), 492–527. https://doi.org/10.1037/0033-295X.95.4.492
+- Pavlik, P. I., & Anderson, J. R. (2005). Practice and forgetting effects on vocabulary memory: An activation-based model of the spacing effect. *Cognitive Science, 29*(4), 559–586. https://doi.org/10.1207/s15516709cog0000_14
 - Rodd, J. M., Lopez Cutrin, B., Kirsch, H., Millar, A., & Davis, M. H. (2013). Long-term priming of the meanings of ambiguous words. *Journal of Memory and Language, 68*(2), 180–198. https://doi.org/10.1016/j.jml.2012.08.002
 - Rodd, J. M., Cai, Z. G., Betts, H. N., Hanby, B., Hutchinson, C., & Adler, A. (2016). The impact of recent and long-term experience on access to word meanings: Evidence from large-scale internet-based experiments. *Journal of Memory and Language, 87*, 16–37. https://doi.org/10.1016/j.jml.2015.10.006
 - Speer, R. (2022). *rspeer/wordfreq: v3.0* [Software]. https://doi.org/10.5281/zenodo.7199437

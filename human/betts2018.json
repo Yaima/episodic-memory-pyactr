@@ -1,0 +1,8 @@
+{
+ "source": "Betts et al. (2018), Figures 4 and 6 (subject means printed on the bars). https://doi.org/10.1037/xlm0000507",
+ "unprimed": {"experiment 2": 0.21, "experiment 3": 0.21},
+ "primed": {
+  "experiment 2": {"one early": 0.26, "one late": 0.26, "three spaced": 0.34},
+  "experiment 3": {"one": 0.27, "three massed": 0.28, "three spaced": 0.33}
+ }
+}
