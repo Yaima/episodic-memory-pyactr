@@ -1,0 +1,240 @@
+% Corrected version of ../Final_Report.pdf. Builds with pdflatex (run twice).
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,graphicx,booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\begin{document}
+
+\title{Integrating Episodic Memory into the ACT-R Cognitive Architecture Using PyACTR\\
+\large Corrected Version}
+
+\author{\IEEEauthorblockN{Yaima Valdivia}
+\IEEEauthorblockA{College of Computing\\
+Georgia Institute of Technology\\
+San Mateo, CA, USA\\
+yaima@gatech.edu}}
+
+\maketitle
+
+\begin{abstract}
+This study explores how episodic memory affects an ACT-R agent, implemented in pyactr, that interprets nouns whose meaning depends on context. It replaces an earlier version whose results, a 45\% speedup with 100\% accuracy, were caused by implementation errors. In the corrected experiment the agent sees a word and a context label, answers from memory, and receives feedback. Over 200 simulated runs per condition, episodic memory raised meaning accuracy on ambiguous words from 0.321 to 0.881, and slowed responses from 0.118~s to 0.217~s of simulated time. The gain appeared only after a word had been seen in the same context, and it disappeared when episodes were retrieved without a context cue. When general knowledge could also use context, through spreading activation, episodic memory still helped at a published association strength (0.909 against 0.512), but its benefit shrank to zero as associations grew stronger. In this model, episodic memory trades time for accuracy, and it matters most where general knowledge does not already settle the meaning. These are simulation results and have not been compared with human data.
+\end{abstract}
+
+\section{Introduction}
+Many words have several meanings, and context decides which one applies. This study asks how adding episodic memory to the ACT-R cognitive architecture affects the accuracy and speed of an agent that must resolve such words.
+
+This is a corrected version of an earlier report. That report claimed that episodic memory cut processing time by 45\% while accuracy stayed at 100\%. Neither result was valid. Section~\ref{sec:corrections} lists the errors, and the rest of the paper describes a new experiment. No data from the earlier version are used.
+
+The contributions are:
+\begin{itemize}
+\item an episodic memory for pyactr made of ordinary declarative chunks, so that ACT-R's own equations govern its retrieval;
+\item an experiment in which the agent is never given the answer, with a control that removes the context cue;
+\item a comparison with spreading activation, the mechanism ACT-R already has for context effects.
+\end{itemize}
+
+\section{Background and Core Concepts}
+
+\subsection{The ACT-R Cognitive Architecture}
+ACT-R (Adaptive Control of Thought---Rational) is a widely used cognitive architecture~\cite{ritter2019}. Declarative memory stores facts as chunks, and procedural memory stores production rules that act on them. The probability and speed of retrieving a chunk depend on its activation, which reflects how recently and how often it has been used, plus noise. This study uses pyactr, a Python implementation of ACT-R~\cite{pyactr,brasoveanu2020}.
+
+\subsection{Episodic Memory}
+Tulving distinguished episodic memory, which is memory for particular events, from semantic memory, which is general knowledge~\cite{tulving2002}. Complementary learning systems theory likewise proposes one system that quickly learns the specifics of individual experiences and another that slowly builds structured knowledge~\cite{kumaran2016}. Interactions between episodic memory and learning are also studied in reinforcement learning~\cite{gershman2017} and artificial intelligence~\cite{hassabis2017}.
+
+In Logan's instance theory, each encounter with a stimulus leaves a separate trace, and retrieving traces gradually replaces slower processing~\cite{logan1988}. The episodic memory used here follows that idea.
+
+\subsection{Episodic Memory and Word Meaning}
+Recent experience with one meaning of an ambiguous word makes that meaning more available later~\cite{rodd2013}. Whether this effect is episodic is debated. Rodd et al.\ argued against an episodic account~\cite{rodd2013}, while Gaskell et al.\ explained their results by contextually bound episodic representations~\cite{gaskell2019}. The present model does not settle that debate. It shows what an episodic mechanism would do within ACT-R.
+
+\section{Model Design}
+
+\subsection{Task}
+On each trial the agent sees a written word and a context label, such as \emph{bank} with \emph{aviation}. It must give the word's meaning and its grammatical number. The goal chunk holds only the word, the context and whether the word ends in \emph{-s}. It never holds the answer.
+
+\subsection{Strategies}
+The agent tries up to three strategies in order:
+\begin{enumerate}
+\item \textbf{Episode} (episodic conditions only): retrieve an earlier event with the same word and context.
+\item \textbf{Lexicon}: retrieve a lexical entry for the word.
+\item \textbf{Default rule}: if retrieval fails, treat a final \emph{-s} as plural and anything else as singular.
+\end{enumerate}
+Applying the regular rule only when retrieval fails follows the blocking account used in Taatgen and Anderson's past-tense model~\cite{taatgen2002}. Each strategy takes one retrieval at a time, so a failed search costs time.
+
+\subsection{Learning}
+After each response the agent receives feedback. In every condition this adds a presentation to the correct lexical entry, or creates the entry if the word is new. In the episodic conditions the event is also stored as its own chunk, with the word, context, meaning, number and a unique event label. This is the only difference between an episodic condition and its reference.
+
+\subsection{Activation}
+The activation of chunk $i$ is
+\begin{equation}
+A_i = \ln\Bigl(\sum_j t_j^{-d} + e^{P_i}\Bigr) + W(S - \ln \mathit{fan}_i) + \epsilon ,
+\end{equation}
+where $t_j$ is the time since its $j$th presentation in the experiment, $d$ is decay, $P_i$ is prior activation, and $\epsilon$ is logistic noise with scale $s$. The middle term is spreading activation. It applies only in the spreading conditions, and only to a lexical entry linked to the current context. Here $W=1$ and $\mathit{fan}_i=2$ for every linked entry. A chunk is retrieved if it is the most active match and $A_i$ reaches the threshold $\tau$. Retrieval takes $Fe^{-A_i}$ seconds, and a failure takes $Fe^{-\tau}$.
+
+Prior activation stands for a lifetime of exposure. With $n$ evenly spaced uses over $L$ seconds,
+\begin{equation}
+P_i = \ln\frac{n}{1-d} - d\ln L .
+\end{equation}
+Following Brasoveanu and Dotla\v{c}il~\cite{brasoveanu2020}, a 15-year-old speaker is assumed to have met 112.5 million words. The count $n$ is this total times the word's relative frequency, times the share of its uses that carry the given meaning.
+
+\subsection{Conditions}
+\begin{itemize}
+\item \textbf{Baseline}: lexicon and default rule.
+\item \textbf{Episodic}: episodes are retrieved by word and context.
+\item \textbf{Episodic, no context cue}: episodes are retrieved by word only.
+\item \textbf{Spreading}: the baseline, plus activation that spreads from the context to the lexical entry of the related meaning. This stands for general knowledge, for example that \emph{aviation} goes with the turning sense of \emph{bank}.
+\item \textbf{Episodic + spreading}: both mechanisms.
+\end{itemize}
+
+\subsection{Parameters}
+Table~\ref{tab:parameters} gives the parameters and their sources. None was fitted to the results. The threshold and the time between trials have no standard value and were chosen for this study. The threshold lies below the prior activation of every known word, the lowest of which is $-4.11$.
+
+\begin{table}[t]
+\caption{Model Parameters}
+\label{tab:parameters}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & Value & Source \\
+\midrule
+Decay $d$ & 0.5 & ACT-R tutorial \cite{actrtutorial} \\
+Noise $s$ & 0.25 & Typical value \cite{taatgenparadigms} \\
+Rule firing & 0.05 s & ACT-R default \\
+Latency factor $F$ & $0.35e^{\tau}$ & General relation \cite{brasoveanuhandout} \\
+Association $S$ & 1.6 & Fan-effect model \cite{actrtutorial} \\
+Threshold $\tau$ & $-5$ & Chosen here \\
+Time between trials & 5 s & Chosen here \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stimuli}
+There are 25 items: 4 regular, 4 irregular, 2 suppletive (\emph{person}, \emph{people}) and 4 novel nouns, 4 items from heteronyms (\emph{lead}, \emph{bass}) and 7 from words with several meanings (\emph{set}, \emph{bank}). The last two groups are the 11 ambiguous items. The novel nouns include \emph{wug}, from Berko~\cite{berko1958}. Items, contexts and categories were chosen by hand. Word frequencies come from wordfreq~\cite{speer2022}. Meanings and their relative frequencies come from WordNet 3.0~\cite{fellbaum1998} and its SemCor counts, with add-one smoothing.
+
+\subsection{Procedure}
+Each simulated run has six blocks. Every item appears once per block, in random order, and the order is matched across conditions. A simulated 24-hour pause precedes the last block. There are 200 runs per condition. Accuracy and simulated response time are averaged within each run, and intervals are bootstrap 95\% intervals across runs. They describe simulation noise only.
+
+\section{Results}
+
+\begin{table*}[t]
+\caption{Overall Results: Mean and 95\% Interval over 200 Simulated Runs}
+\label{tab:overall}
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Condition & Meaning accuracy, ambiguous words & Agreement accuracy, all words & Simulated response time (s) \\
+\midrule
+Baseline & 0.321 [0.316, 0.326] & 0.993 [0.993, 0.993] & 0.118 [0.118, 0.118] \\
+Episodic & 0.881 [0.879, 0.883] & 0.993 [0.993, 0.993] & 0.217 [0.216, 0.217] \\
+Episodic, no context cue & 0.306 [0.302, 0.309] & 0.993 [0.993, 0.993] & 0.185 [0.185, 0.186] \\
+Spreading & 0.512 [0.506, 0.517] & 0.993 [0.993, 0.993] & 0.117 [0.117, 0.117] \\
+Episodic + spreading & 0.909 [0.907, 0.911] & 0.993 [0.993, 0.993] & 0.216 [0.216, 0.217] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{results.png}
+\caption{Meaning accuracy on ambiguous words (left) and simulated response time (right) by block. Error bars are 95\% intervals and are mostly smaller than the markers. The control without a context cue is reported in the text.}
+\label{fig:blocks}
+\end{figure*}
+
+\subsection{Accuracy}
+Episodic memory raised meaning accuracy on ambiguous words by 0.560 [0.556, 0.565] over the baseline (Table~\ref{tab:overall}). The gain depended on experience (Fig.~\ref{fig:blocks}). In block~1, when no context had been seen before, accuracy was 0.299, against 0.298 for the baseline. From block~2 it was 1.000.
+
+The gain also depended on the context cue. Without it, accuracy was slightly below the baseline overall ($-0.015$ [$-0.021$, $-0.010$]) and well below it in block~1 (0.149), because the agent repeated the meaning of the word that it had met last.
+
+Agreement accuracy did not differ between conditions. All ambiguous items are singular, so this measure cannot separate them.
+
+\subsection{Response Time}
+Episodic memory was slower than the baseline in every block, by 0.099~s [0.098, 0.099] on average. The cost was largest in block~1 (0.570~s against 0.170~s), when every search for an episode failed. By block~5 the difference was small (0.111~s against 0.103~s).
+
+\subsection{Retention}
+After the 24-hour pause, accuracy with episodic memory was 0.989 [0.984, 0.993]. Responses slowed from 0.111~s to 0.263~s, because episodes had decayed and more searches were slow or failed.
+
+\subsection{Comparison with Spreading Activation}
+Spreading activation raised accuracy by 0.191 [0.184, 0.197] over the baseline, with no time cost. Unlike episodic memory, it helped from block~1 (0.460). Adding episodic memory to it raised accuracy by a further 0.397 [0.391, 0.403], and again made responses slower, by 0.099~s [0.099, 0.100].
+
+The size of that further gain depends on association strength, for which ACT-R recommends no value~\cite{actrtutorial}. Table~\ref{tab:association} shows that it falls as associations grow stronger, and that it is zero at $S=5$. The time cost stays the same.
+
+\begin{table}[t]
+\caption{Meaning Accuracy on Ambiguous Words by Association Strength (20 Runs per Condition)}
+\label{tab:association}
+\centering
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$S$ & Spreading & Episodic + spreading & Difference \\
+\midrule
+1.0 & 0.380 & 0.889 & 0.508 [0.497, 0.520] \\
+1.6 & 0.501 & 0.905 & 0.405 [0.385, 0.423] \\
+2.0 & 0.605 & 0.915 & 0.310 [0.289, 0.330] \\
+3.0 & 0.824 & 0.936 & 0.111 [0.098, 0.126] \\
+4.0 & 0.945 & 0.963 & 0.018 [0.013, 0.023] \\
+5.0 & 0.992 & 0.992 & 0.000 [0.000, 0.000] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity to Other Parameters}
+The comparison of the episodic condition with the baseline was repeated at 27 combinations of $\tau$ ($-4$, $-5$, $-6$), $s$ (0.1, 0.25, 0.5) and $d$ (0.4, 0.5, 0.6), with 20 runs per condition. The accuracy gain ranged from 0.40 to 0.55, and the added time from 0.07 to 0.17~s.
+
+\section{Discussion}
+In this model episodic memory makes the agent more accurate and slower. The earlier claim of a speedup is reversed. The cost follows from ACT-R's serial retrieval: searching for an episode before the lexicon adds time whenever the search fails, and an old episode is slow to retrieve.
+
+The benefit is specific. It needs a repeated context and a context cue. It is also conditional on what the agent already knows. When general associations between contexts and meanings are strong, they resolve the word on first encounter and episodes add only delay. Episodic memory is most useful for meanings that general knowledge does not yet favour, such as the rare senses of \emph{bank} in this study. This fits the view that fast learning of specifics complements slowly acquired general knowledge~\cite{kumaran2016}.
+
+\section{Corrections to the Earlier Version}
+\label{sec:corrections}
+The main errors were as follows. The file \texttt{paper/ERRATA.md} in the repository gives the full list and the checks behind it.
+\begin{itemize}
+\item \textbf{Accuracy.} The goal chunk already held the correct answer. With every lexical entry deliberately made wrong, the earlier baseline still scored 32 of 32.
+\item \textbf{Processing time.} A baseline rule fired repeatedly until the simulator's one-second limit. With only that rule fixed, the baseline was the faster condition. The measure was also computer time, not simulated time.
+\item \textbf{Use of episodes.} Retrieval requests for episodes usually returned word chunks, because pyactr does not check chunk types. In one run of 32 trials, one retrieval returned an episode.
+\item \textbf{Retrieval accuracy.} The reported values were a running count of retrieved episodes divided by the number of searches. They did not measure accuracy.
+\item \textbf{Memory growth.} The reported growth of 0.001 per episode followed from dividing by a fixed limit of 1,000.
+\end{itemize}
+
+\section{Limitations and Future Research Directions}
+\begin{itemize}
+\item \textbf{No human data.} The model was not fitted to or compared with human performance. Doing so, for example with word-meaning priming data, is the most important next step.
+\item \textbf{Effect size follows from the design.} Contexts repeat exactly, and only episodes store them. The size of the effect should not be generalised.
+\item \textbf{Exact contexts.} Episodes match context labels exactly, so they do not generalise to similar contexts. ACT-R's partial matching could relax this, given measured similarities.
+\item \textbf{Assumed associations.} In the spreading conditions, each ambiguous meaning is linked to one context with equal strength. These links were assigned, not measured.
+\item \textbf{Few items, sparse counts.} There are 11 ambiguous items, and the sense counts are small. For \emph{bass}, neither modelled meaning occurs in SemCor, so both start out equal.
+\end{itemize}
+
+\section{Conclusion}
+Adding episodic memory to this ACT-R agent improved its choice of meaning for ambiguous words in contexts it had met before, at the cost of slower responses. The improvement depended on the context cue, survived a simulated day, and vanished when general knowledge was strong enough to resolve the words by itself. The earlier report's claims of faster processing and perfect accuracy are withdrawn.
+
+\section*{Acknowledgment}
+I thank the developers of pyactr and the Python scientific computing community, and my professors at the Georgia Institute of Technology for their guidance and support. The earlier version also acknowledged Grammarly, Otter.ai, Speechify, Claude and ChatGPT.
+
+\section*{Use of AI Tools}
+Claude, by Anthropic, was used to find the errors in the earlier version, to write the code for the corrected experiment, to run it, and to draft this version of the paper.
+
+\section*{Code and Data Availability}
+Code, stimuli, results and tests are available at \url{https://github.com/Yaima/episodic-memory-pyactr}.
+
+\begin{thebibliography}{99}
+\bibitem{ritter2019} F. E. Ritter, F. Tehranchi, and J. D. Oury, ``ACT-R: A cognitive architecture for modeling cognition,'' \emph{Wiley Interdisciplinary Reviews: Cognitive Science}, vol. 10, no. 3, e1488, 2019. \url{https://doi.org/10.1002/wcs.1488}
+\bibitem{pyactr} ``pyactr: A Python implementation of ACT-R.'' \url{https://github.com/jakdot/pyactr}
+\bibitem{brasoveanu2020} A. Brasoveanu and J. Dotla\v{c}il, \emph{Computational Cognitive Modeling and Linguistic Theory}. Springer, 2020. \url{https://doi.org/10.1007/978-3-030-31846-8}
+\bibitem{tulving2002} E. Tulving, ``Episodic memory: From mind to brain,'' \emph{Annual Review of Psychology}, vol. 53, pp. 1--25, 2002. \url{https://doi.org/10.1146/annurev.psych.53.100901.135114}
+\bibitem{kumaran2016} D. Kumaran, D. Hassabis, and J. L. McClelland, ``What learning systems do intelligent agents need? Complementary learning systems theory updated,'' \emph{Trends in Cognitive Sciences}, vol. 20, pp. 512--534, 2016. \url{https://doi.org/10.1016/j.tics.2016.05.004}
+\bibitem{gershman2017} S. J. Gershman and N. D. Daw, ``Reinforcement learning and episodic memory in humans and animals: An integrative framework,'' \emph{Annual Review of Psychology}, vol. 68, pp. 101--128, 2017. \url{https://doi.org/10.1146/annurev-psych-122414-033625}
+\bibitem{hassabis2017} D. Hassabis, D. Kumaran, C. Summerfield, and M. Botvinick, ``Neuroscience-inspired artificial intelligence,'' \emph{Neuron}, vol. 95, no. 2, pp. 245--258, 2017. \url{https://doi.org/10.1016/j.neuron.2017.06.011}
+\bibitem{logan1988} G. D. Logan, ``Toward an instance theory of automatization,'' \emph{Psychological Review}, vol. 95, no. 4, pp. 492--527, 1988. \url{https://doi.org/10.1037/0033-295X.95.4.492}
+\bibitem{rodd2013} J. M. Rodd, B. Lopez Cutrin, H. Kirsch, A. Millar, and M. H. Davis, ``Long-term priming of the meanings of ambiguous words,'' \emph{Journal of Memory and Language}, vol. 68, no. 2, pp. 180--198, 2013. \url{https://doi.org/10.1016/j.jml.2012.08.002}
+\bibitem{gaskell2019} M. G. Gaskell, S. A. Cairney, and J. M. Rodd, ``Contextual priming of word meanings is stabilized over sleep,'' \emph{Cognition}, vol. 182, pp. 109--126, 2019. \url{https://doi.org/10.1016/j.cognition.2018.09.007}
+\bibitem{taatgen2002} N. A. Taatgen and J. R. Anderson, ``Why do children learn to say `broke'? A model of learning the past tense without feedback,'' \emph{Cognition}, vol. 86, no. 2, pp. 123--155, 2002.
+\bibitem{actrtutorial} ACT-R Research Group, \emph{ACT-R Tutorial}, Units 4 and 5. Carnegie Mellon University. \url{http://act-r.psy.cmu.edu/}
+\bibitem{taatgenparadigms} N. A. Taatgen, C. Lebiere, and J. R. Anderson, ``Modeling paradigms in ACT-R.'' \url{https://www.ai.rug.nl/~niels/publications/taatgenLebiereAnderson.pdf}
+\bibitem{brasoveanuhandout} A. Brasoveanu, ``Intro to the ACT-R subsymbolic level for declarative memory,'' handout. \url{https://people.ucsc.edu/~abrsvn/ACT-R_subsymbolic_3.pdf}
+\bibitem{berko1958} J. Berko, ``The child's learning of English morphology,'' \emph{Word}, vol. 14, no. 2--3, pp. 150--177, 1958. \url{https://doi.org/10.1080/00437956.1958.11659661}
+\bibitem{speer2022} R. Speer, ``rspeer/wordfreq: v3.0,'' Zenodo, 2022. \url{https://doi.org/10.5281/zenodo.7199437}
+\bibitem{fellbaum1998} C. Fellbaum, Ed., \emph{WordNet: An Electronic Lexical Database}. MIT Press, 1998.
+\end{thebibliography}
+
+\end{document}

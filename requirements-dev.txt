@@ -1,0 +1,6 @@
+-r requirements.txt
+-r requirements-llm.txt
+pytest>=8
+# Only for scripts/build_stimuli.py
+nltk>=3.9
+wordfreq~=3.1

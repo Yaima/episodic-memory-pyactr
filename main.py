@@ -20,476 +20,300 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Run the experiment: does episodic memory help an ACT-R agent read words in context?
 
+    python main.py                 main experiment
+    python main.py --sweep         parameter sweeps as well
+    python main.py --llm-analysis  optional LLM commentary (needs OPENAI_API_KEY)
+"""
+import argparse
+import itertools
+import json
 import os
-import time
-from collections import defaultdict
-from datetime import datetime
-from typing import List, Dict, Any
+from concurrent.futures import ProcessPoolExecutor
+from importlib.metadata import version
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
-from matplotlib import pyplot as plt
-import seaborn as sns
 
-from models.agent_model import AgentModel
-from modules.openai_client import query_openai
+from models.agent_model import (BASELINE, CONDITIONS, EPISODIC, EPISODIC_SPREADING, SOURCES, SPREADING,
+                                AgentModel, Parameters)
+from modules.episodic_memory import EPISODE
 
+ROOT = Path(__file__).resolve().parent
+AMBIGUOUS = ("heteronym", "multi-sense")
 
-def generate_test_cases() -> List[Dict[str, Any]]:
-    """Generate a comprehensive set of test cases for episodic memory evaluation"""
-    test_cases = [
-        # High-Frequency Regulars: Words that follow standard grammatical rules for pluralization or
-        # other morphological changes and are commonly used in the language.
-        {'word': 'cat', 'phonology': '/kæt/', 'meaning': '[[cat]]', 'number': 'sg', 'person': '3', 'animacy': 'animate',
-         'category': 'regular', 'frequency': 'high', 'pattern_group': 'simple_plural'},
-        {'word': 'cats', 'phonology': '/kæts/', 'meaning': '[[cats]]', 'number': 'pl', 'person': '3',
-         'animacy': 'animate', 'category': 'regular', 'frequency': 'high', 'pattern_group': 'simple_plural'},
-        {'word': 'dog', 'phonology': '/dɒg/', 'meaning': '[[dog]]', 'number': 'sg', 'person': '3', 'animacy': 'animate',
-         'category': 'regular', 'frequency': 'high', 'pattern_group': 'simple_plural'},
-        {'word': 'dogs', 'phonology': '/dɒgz/', 'meaning': '[[dogs]]', 'number': 'pl', 'person': '3',
-         'animacy': 'animate', 'category': 'regular', 'frequency': 'high', 'pattern_group': 'simple_plural'},
+LEARNING_BLOCKS = 5
+INTER_TRIAL_SECONDS = 5.0
+RETENTION_SECONDS = 24 * 3600.0  # pause before the last block
 
-        # Ambiguous Homonyms: Words that share the same spelling and pronunciation but have different meanings
-        # based on context.
-        {'word': 'lead', 'phonology': '/liːd/', 'meaning': '[[lead]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'ambiguous', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'guidance'},
-        {'word': 'lead', 'phonology': '/lɛd/', 'meaning': '[[lead-metal]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'ambiguous', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'material'},
-        {'word': 'bass', 'phonology': '/bæs/', 'meaning': '[[bass-fish]]', 'number': 'sg', 'person': '3',
-         'animacy': 'animate', 'category': 'ambiguous', 'frequency': 'low', 'pattern_group': 'homonym',
-         'context': 'fishing'},
-        {'word': 'bass', 'phonology': '/beɪs/', 'meaning': '[[bass-instrument]]', 'number': 'sg', 'person': '3',
-         'animacy': 'animate', 'category': 'ambiguous', 'frequency': 'low', 'pattern_group': 'homonym',
-         'context': 'music'},
-
-        # Rare Irregulars: Words that do not follow standard grammatical rules for pluralization or
-        # other morphological changes and are infrequently used.
-        {'word': 'child', 'phonology': '/tʃaɪld/', 'meaning': '[[child]]', 'number': 'sg', 'person': '3',
-         'animacy': 'animate', 'category': 'irregular', 'frequency': 'low', 'pattern_group': 'en_plural'},
-        {'word': 'children', 'phonology': '/tʃɪldrən/', 'meaning': '[[children]]', 'number': 'pl', 'person': '3',
-         'animacy': 'animate', 'category': 'irregular', 'frequency': 'low', 'pattern_group': 'en_plural'},
-        {'word': 'criterion', 'phonology': '/kraɪˈtɪriən/', 'meaning': '[[criterion]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'irregular', 'frequency': 'low', 'pattern_group': 'latin'},
-        {'word': 'criteria', 'phonology': '/kraɪˈtɪriə/', 'meaning': '[[criteria]]', 'number': 'pl', 'person': '3',
-         'animacy': 'inanimate', 'category': 'irregular', 'frequency': 'low', 'pattern_group': 'latin'},
-
-        # Novel Cases: Involve invented or made-up words that do not exist in the standard vocabulary.
-        # These are used to test the agent's ability to generalize and apply learned patterns to entirely new instances.
-        {'word': 'wug', 'phonology': '/wʌg/', 'meaning': '[[wug]]', 'number': 'sg', 'person': '3', 'animacy': 'animate',
-         'category': 'novel', 'frequency': 'none', 'pattern_group': 'simple_plural'},
-        {'word': 'wugs', 'phonology': '/wʌgz/', 'meaning': '[[wugs]]', 'number': 'pl', 'person': '3',
-         'animacy': 'animate', 'category': 'novel', 'frequency': 'none', 'pattern_group': 'simple_plural'},
-        {'word': 'pidion', 'phonology': '/pɪdiən/', 'meaning': '[[pidion]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'novel', 'frequency': 'none', 'pattern_group': 'latin'},
-        {'word': 'pidia', 'phonology': '/pɪdiə/', 'meaning': '[[pidia]]', 'number': 'pl', 'person': '3',
-         'animacy': 'inanimate', 'category': 'novel', 'frequency': 'none', 'pattern_group': 'latin'},
-
-        # Suppletive Forms: Pairs of words that have different roots or forms to express different grammatical
-        # categories, often lacking a direct morphological relationship.
-        {'word': 'go', 'phonology': '/ɡoʊ/', 'meaning': '[[go]]', 'number': 'sg', 'person': '3', 'animacy': 'animate',
-         'category': 'suppletive', 'frequency': 'high', 'pattern_group': 'suppletive'},
-        {'word': 'went', 'phonology': '/wɛnt/', 'meaning': '[[went]]', 'number': 'sg', 'person': '3',
-         'animacy': 'animate', 'category': 'suppletive', 'frequency': 'high', 'pattern_group': 'suppletive'},
-        {'word': 'person', 'phonology': '/pɜːsən/', 'meaning': '[[person]]', 'number': 'sg', 'person': '3',
-         'animacy': 'animate', 'category': 'suppletive', 'frequency': 'low', 'pattern_group': 'suppletive'},
-        {'word': 'people', 'phonology': '/piːpəl/', 'meaning': '[[people]]', 'number': 'pl', 'person': '3',
-         'animacy': 'animate', 'category': 'suppletive', 'frequency': 'low', 'pattern_group': 'suppletive'},
-
-        # Phonologically Similar (Interference): Similar words belonging to different pattern groups.
-        {'word': 'bare', 'phonology': '/bɛr/', 'meaning': '[[bare]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'interference', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'naked'},
-        {'word': 'bear', 'phonology': '/bɛr/', 'meaning': '[[bear]]', 'number': 'sg', 'person': '3',
-         'animacy': 'animate', 'category': 'interference', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'animal'},
-        {'word': 'lead', 'phonology': '/liːd/', 'meaning': '[[lead]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'interference', 'frequency': 'low', 'pattern_group': 'homonym',
-         'context': 'guide'},
-        {'word': 'lead', 'phonology': '/lɛd/', 'meaning': '[[lead]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'interference', 'frequency': 'low', 'pattern_group': 'homonym',
-         'context': 'metal'},
-
-        # Extreme Edge Cases: Involve highly ambiguous words with multiple meanings that are heavily dependent on
-        # context, often challenging even for advanced language models.
-        {'word': 'set', 'phonology': '/sɛt/', 'meaning': '[[set]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'high', 'pattern_group': 'homonym',
-         'context': 'math'},
-        {'word': 'set', 'phonology': '/sɛt/', 'meaning': '[[set]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'high', 'pattern_group': 'homonym',
-         'context': 'collection'},
-        # Financial Institution Context
-        {'word': 'bank', 'phonology': '/bæŋk/', 'meaning': '[[bank-financial]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'high', 'pattern_group': 'homonym',
-         'context': 'financial'},
-        # River Bank Context
-        {'word': 'bank', 'phonology': '/bæŋk/', 'meaning': '[[bank-river]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'nature'
-         },
-        # Banking Action Context
-        {'word': 'bank', 'phonology': '/bæŋk/', 'meaning': '[[bank-action]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'high', 'pattern_group': 'homonym',
-         'context': 'transaction'
-         },
-        # Aircraft Banking Context
-        {'word': 'bank', 'phonology': '/bæŋk/', 'meaning': '[[bank-turn]]', 'number': 'sg',  'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'low', 'pattern_group': 'homonym',
-         'context': 'aviation'
-         },
-        # Memory Bank Context
-        {'word': 'bank', 'phonology': '/bæŋk/', 'meaning': '[[bank-storage]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'technology'
-         },
-        # Blood Bank Context
-        {'word': 'bank', 'phonology': '/bæŋk/', 'meaning': '[[bank-medical]]', 'number': 'sg', 'person': '3',
-         'animacy': 'inanimate', 'category': 'extreme', 'frequency': 'medium', 'pattern_group': 'homonym',
-         'context': 'medical'
-         }
-    ]
-
-    return test_cases
+SWEEP = {
+    "threshold": (-4.0, -5.0, -6.0),
+    "noise": (0.1, 0.25, 0.5),
+    "decay": (0.4, 0.5, 0.6),
+}
+# Each contrast is a condition and the reference it is compared with.
+MAIN_CONTRAST = (EPISODIC, BASELINE)
+SPREADING_CONTRAST = (EPISODIC_SPREADING, SPREADING)
+ASSOCIATION_SWEEP = {"association": (1.0, 1.6, 2.0, 3.0, 4.0, 5.0)}
+METRICS = {
+    "ambiguous_meaning_accuracy": "Meaning accuracy, ambiguous words",
+    "meaning_accuracy": "Meaning accuracy, all words",
+    "number_accuracy": "Agreement accuracy, all words",
+    "time": "Simulated response time (s)",
+}
 
 
-def run_experiment(with_episodic_memory: bool = True) -> List[Dict[str, Any]]:
-    """Run experiment and collect results"""
-    test_cases = generate_test_cases()
-    print(f"\nRunning experiment {'with' if with_episodic_memory else 'without'} episodic memory...")
-
-    # Create model
-    agent = AgentModel(use_episodic_memory=with_episodic_memory)
-
-    results = []
-
-    for idx, test_case in enumerate(test_cases):
-        start_time = time.time()
-        result = agent.run_agreement_test(test_case)
-        processing_time = time.time() - start_time
-
-        # Enhance result with timing and memory stats
-        result.update({
-            'processing_time': processing_time,
-            'memory_utilization': result['memory_stats'].get('memory_utilization', 0) if with_episodic_memory else 0,
-            'category': test_case['category']
-        })
-
-        results.append({
-            'test_case': test_case,
-            'result': result
-        })
-
-        print(f"\nResults for {test_case['word']} ({test_case['category']}):")
-        print(f"Success: {result['success']}")
-        print(f"Verb number: {result['verb_number']}")
-        print(f"Verb person: {result['verb_person']}")
-        print(f"Processing time: {processing_time:.4f}s")
-        if with_episodic_memory:
-            print(f"Used episodic memory: {result.get('used_episodic', False)}")
-            print(f"Memory utilization: {result.get('memory_stats', {}).get('memory_utilization', 'N/A')}")
-
-    return results
+def load_items() -> List[Dict[str, Any]]:
+    path = ROOT / "stimuli" / "stimuli.json"
+    return json.loads(path.read_text(encoding="utf-8"))["items"]
 
 
-def format_overall_results(results_with: List[Dict], results_without: List[Dict], analysis: Dict[str, Any]) -> str:
-    """Format the overall experiment results into a prompt for the LLM."""
-    prompt = "### Experiment Results ###\n\n"
+def simulate(job: Tuple[int, str, Parameters]) -> List[Dict[str, Any]]:
+    """One simulated participant in one condition."""
+    seed, condition, parameters = job
+    items = load_items()
+    # Trial order depends on the seed alone, so conditions are paired by seed.
+    order = np.random.default_rng(seed)
+    np.random.seed(seed)  # pyactr draws activation noise from the global generator
 
-    # Overall Metrics
-    prompt += "Overall Metrics:\n"
-    prompt += f"Success Rate (With EM): {analysis['overall_success_rate']['with_em'] * 100:.2f}%\n"
-    prompt += f"Success Rate (Without EM): {analysis['overall_success_rate']['without_em'] * 100:.2f}%\n"
-    prompt += f"Avg Processing Time (With EM): {analysis['processing_time']['with_em']:.4f}s\n"
-    prompt += f"Avg Processing Time (Without EM): {analysis['processing_time']['without_em']:.4f}s\n"
-    prompt += "\nNote: Success rates are 100% across both configurations, suggesting no cases were mishandled.\n"
-    prompt += "Processing time differences may vary based on system noise or implementation-specific factors.\n\n"
+    agent = AgentModel(items, condition, parameters)
+    rows = []
+    for block in range(1, LEARNING_BLOCKS + 2):
+        if block > LEARNING_BLOCKS:
+            agent.wait(RETENTION_SECONDS)
+        for index in order.permutation(len(items)):
+            item = items[index]
+            response = agent.run_trial(item)
+            rows.append({
+                "seed": seed, "condition": condition, "block": block,
+                "form": item["form"], "context": item["context"], "category": item["category"],
+                "response": response["meaning"], "source": response["source"],
+                "meaning_correct": response["meaning_correct"],
+                "number_correct": response["number_correct"], "time": response["time"],
+            })
+            agent.wait(INTER_TRIAL_SECONDS)
+    return rows
 
-    # Performance by Category
-    prompt += "Performance by Category:\n"
-    for category, perf in analysis['category_performance'].items():
-        prompt += f"  {category}:\n"
-        prompt += f"    With EM: {perf['with_em'] * 100:.2f}%\n"
-        prompt += f"    Without EM: {perf['without_em'] * 100:.2f}%\n"
-    prompt += ("\nAll categories show uniform success rates, reflecting consistent system performance regardless of EM "
-               "integration.\n\n")
 
-    # Detailed Test Case Results
-    prompt += "Detailed Test Case Results:\n\n"
-    for idx, (with_res, without_res) in enumerate(zip(results_with, results_without)):
-        test_case = with_res['test_case']
-        prompt += f"Test Case {idx + 1}: {test_case['word']}\n"
-        prompt += f"  Category: {test_case.get('category', 'N/A')}\n"
-        prompt += f"  Pattern Group: {test_case.get('pattern_group', 'N/A')}\n"
-        prompt += f"  Frequency: {test_case.get('frequency', 'N/A')}\n"
-        prompt += "  With EM:\n"
-        prompt += f"    Success: {with_res['result']['success']}\n"
-        prompt += f"    Processing Time: {with_res['result']['processing_time']:.4f}s\n"
-        prompt += f"    Memory Stats: {with_res['result'].get('memory_stats', {})}\n"
-        prompt += "  Without EM:\n"
-        prompt += f"    Success: {without_res['result']['success']}\n"
-        prompt += f"    Processing Time: {without_res['result']['processing_time']:.4f}s\n\n"
+def run_jobs(jobs, workers: int) -> pd.DataFrame:
+    with ProcessPoolExecutor(workers) as pool:
+        results = pool.map(simulate, jobs, chunksize=4)
+        return pd.DataFrame(row for rows in results for row in rows)
 
-    # Questions for Analysis
-    prompt += (
-        "### Key Questions for Analysis ###\n\n"
-        "1. How does the integration of an episodic memory module (EM) influence processing time and memory "
-        "utilization, particularly in ambiguous and extreme cases?\n"
-        "2. What trade-offs, if any, are introduced by the EM module in terms of computational overhead or "
-        "complexity?\n"
-        "3. Are there scenarios where the episodic memory module might degrade performance or introduce unnecessary "
-        "complexity?\n"
-        "4. What improvements could be made to the episodic memory module to enhance generalization for novel and "
-        "rare cases?\n"
-        "5. How does the episodic memory module enhance the language agent's ability to generalize from past "
-        "experiences to new and unseen linguistic patterns?\n"
-        "6. What potential implications do these findings have for the development of more advanced AI systems, "
-        "including aspects relevant to AGI?\n\n"
-        "Caution: These findings are based on a limited set of test cases and may not generalize to all scenarios."
+
+def per_run(trials: pd.DataFrame, by: List[str]) -> pd.DataFrame:
+    """Average within each simulated run; runs are the unit of analysis."""
+    keys = [*by, "condition", "seed"]
+    table = trials.groupby(keys).agg(
+        meaning_accuracy=("meaning_correct", "mean"),
+        number_accuracy=("number_correct", "mean"),
+        time=("time", "mean"),
     )
+    ambiguous = trials[trials["category"].isin(AMBIGUOUS)]
+    table["ambiguous_meaning_accuracy"] = ambiguous.groupby(keys)["meaning_correct"].mean()
+    return table
 
-    return prompt
+
+def estimate(values: pd.Series, resamples: int = 2000) -> Dict[str, Any]:
+    """Mean with a percentile-bootstrap 95% interval across simulated runs."""
+    data = values.to_numpy(dtype=float)
+    draws = np.random.default_rng(0).integers(len(data), size=(resamples, len(data)))
+    low, high = np.percentile(data[draws].mean(axis=1), [2.5, 97.5])
+    return {"mean": float(data.mean()), "ci95": [float(low), float(high)]}
 
 
-def analyze_results(results_with: List[Dict], results_without: List[Dict]) -> Dict[str, Any]:
-    """Analyze results in detail"""
-    analysis = {
-        'overall_success_rate': {
-            'with_em': np.mean([int(r['result']['success']) for r in results_with]),
-            'without_em': np.mean([int(r['result']['success']) for r in results_without])
-        },
-        'processing_time': {
-            'with_em': np.mean([r['result']['processing_time'] for r in results_with]),
-            'without_em': np.mean([r['result']['processing_time'] for r in results_without])
-        },
-        'category_performance': defaultdict(lambda: {'with_em': [], 'without_em': []})
-    }
+def compare(table: pd.DataFrame, condition: str, reference: str) -> Dict[str, Any]:
+    """Difference between two conditions, paired by run, for each metric."""
+    wide = table.unstack("condition")
+    return {m: estimate(wide[m][condition] - wide[m][reference]) for m in METRICS}
 
-    # Analyze performance by category
-    for with_r, without_r in zip(results_with, results_without):
-        category = with_r['test_case']['category']
-        analysis['category_performance'][category]['with_em'].append(int(with_r['result']['success']))
-        analysis['category_performance'][category]['without_em'].append(int(without_r['result']['success']))
 
-    # Calculate mean performance by category
-    for category in analysis['category_performance']:
-        analysis['category_performance'][category] = {
-            'with_em': np.mean(analysis['category_performance'][category]['with_em']),
-            'without_em': np.mean(analysis['category_performance'][category]['without_em'])
+def summarise(trials: pd.DataFrame) -> Dict[str, Any]:
+    overall, by_block = per_run(trials, []), per_run(trials, ["block"])
+    by_category = per_run(trials, ["category"])
+    summary: Dict[str, Any] = {"conditions": {}, "differences": {}}
+    for condition in CONDITIONS:
+        mine = trials[trials["condition"] == condition]
+        episodes = mine[mine["source"] == EPISODE]
+        summary["conditions"][condition] = {
+            "overall": {m: estimate(overall.loc[condition][m]) for m in METRICS},
+            "by_block": {
+                int(b): {m: estimate(by_block.loc[(b, condition)][m]) for m in METRICS}
+                for b in sorted(trials["block"].unique())
+            },
+            "by_category": {
+                c: {m: estimate(by_category.loc[(c, condition)][m])
+                    for m in ("meaning_accuracy", "number_accuracy", "time")}
+                for c in trials["category"].unique()
+            },
+            "answer_source": {s: float((mine["source"] == s).mean()) for s in SOURCES},
+            "episodic_precision": float(episodes["meaning_correct"].mean()) if len(episodes) else None,
         }
-
-    return analysis
-
-
-def ensure_output_directory():
-    """Create output directory if it doesn't exist"""
-    directories = ['outputs', 'outputs/plots', 'outputs/logs']
-    for directory in directories:
-        if not os.path.exists(directory):
-            os.makedirs(directory)
+    contrasts = [(c, BASELINE) for c in CONDITIONS if c != BASELINE] + [SPREADING_CONTRAST]
+    for condition, reference in contrasts:
+        summary["differences"][f"{condition} - {reference}"] = {
+            "overall": compare(overall, condition, reference),
+            "by_block": {int(b): compare(by_block.loc[b], condition, reference)
+                         for b in sorted(trials["block"].unique())},
+        }
+    return summary
 
 
-def save_experiment_results(results_with: List[Dict],
-                            results_without: List[Dict],
-                            analysis: Dict[str, Any],
-                            llm_analysis: str):
-    """Save detailed experiment results and LLM analysis"""
-    ensure_output_directory()
-
-    # Save LLM analysis to a log file
-    with open(f'outputs/logs/llm_analysis.md', 'w') as f:
-        f.write(llm_analysis)
-
-    # Save plots
-    def plot_and_save_detailed_results():
-        sns.set_style("whitegrid")
-
-        # Create main plots
-        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(15, 12))
-
-        # 1. Overall Success Rate
-        success_data = pd.DataFrame({
-            'Method': ['With EM', 'Without EM'],
-            'Success Rate': [analysis['overall_success_rate']['with_em'],
-                             analysis['overall_success_rate']['without_em']]
-        })
-        sns.barplot(x='Method', y='Success Rate', data=success_data, ax=ax1)
-        ax1.set_title('Overall Agreement Success Rate')
-
-        # 2. Processing Time Distribution
-        processing_times = pd.DataFrame({
-            'Method': ['With EM'] * len(results_with) + ['Without EM'] * len(results_without),
-            'Time (s)': [r['result']['processing_time'] for r in results_with] +
-                        [r['result']['processing_time'] for r in results_without]
-        })
-        sns.boxplot(x='Method', y='Time (s)', data=processing_times, ax=ax2)
-        ax2.set_title('Processing Time Distribution')
-
-        # 3. Category Performance
-        category_data = []
-        for category, perf in analysis['category_performance'].items():
-            category_data.extend([
-                {'Category': category, 'Method': 'With EM', 'Success Rate': perf['with_em']},
-                {'Category': category, 'Method': 'Without EM', 'Success Rate': perf['without_em']}
-            ])
-        category_df = pd.DataFrame(category_data)
-        sns.barplot(x='Category', y='Success Rate', hue='Method', data=category_df, ax=ax3)
-        ax3.set_title('Performance by Word Category')
-        plt.setp(ax3.get_xticklabels(), rotation=45)
-
-        # 4. Pattern Group Analysis
-        pattern_data = []
-        for r in results_with + results_without:
-            pattern_group = r['test_case'].get('pattern_group', 'unknown')
-            pattern_data.append({
-                'Pattern': pattern_group,
-                'Method': 'With EM' if r in results_with else 'Without EM',
-                'Processing Time': r['result']['processing_time']
-            })
-        pattern_df = pd.DataFrame(pattern_data)
-        sns.boxplot(x='Pattern', y='Processing Time', hue='Method', data=pattern_df, ax=ax4)
-        ax4.set_title('Processing Time by Pattern')
-        plt.setp(ax4.get_xticklabels(), rotation=45)
-
-        plt.tight_layout()
-        plt.savefig(f'outputs/plots/comparison.png')
-        plt.close()
-
-        # Additional plots
-        # Learning Curve
-        plt.figure(figsize=(10, 6))
-        case_numbers = range(len(results_with))
-        times_with = [r['result']['processing_time'] for r in results_with]
-        times_without = [r['result']['processing_time'] for r in results_without]
-        plt.plot(case_numbers, times_with, 'b-', label='With EM')
-        plt.plot(case_numbers, times_without, 'r--', label='Without EM')
-        plt.title('Learning Curve')
-        plt.xlabel('Test Case Number')
-        plt.ylabel('Processing Time (s)')
-        plt.legend(loc='upper right')
-        plt.savefig(f'outputs/plots/learning_curve.png')
-        plt.close()
-
-        # Frequency Analysis
-        plt.figure(figsize=(10, 6))
-        freq_data = []
-        for r in results_with + results_without:
-            freq_data.append({
-                'Word Frequency': r['test_case'].get('frequency', 'unknown'),
-                'Method': 'With EM' if r in results_with else 'Without EM',
-                'Processing Time': r['result']['processing_time']
-            })
-        freq_df = pd.DataFrame(freq_data)
-        sns.boxplot(x='Word Frequency', y='Processing Time', hue='Method', data=freq_df)
-        plt.title('Processing Time by Word Frequency')
-        plt.savefig(f'outputs/plots/frequency_analysis.png')
-        plt.close()
-
-        # Memory Utilization Analysis
-        plt.figure(figsize=(10, 6))
-        memory_data = pd.DataFrame({
-            'Test Case': range(len(results_with)),
-            'Memory Utilization (With EM)': [r['result']['memory_utilization'] for r in results_with],
-            'Memory Utilization (Without EM)': [0] * len(results_without)  # No memory usage for non-EM
-        })
-        plt.plot(memory_data['Test Case'], memory_data['Memory Utilization (With EM)'], label='With EM', color='blue')
-        plt.plot(memory_data['Test Case'], memory_data['Memory Utilization (Without EM)'], label='Without EM',
-                 color='red')
-        plt.title('Memory Utilization by Test Case')
-        plt.xlabel('Test Case Number')
-        plt.ylabel('Memory Utilization')
-        plt.legend()
-        plt.savefig('outputs/plots/memory_utilization.png')
-        plt.close()
-
-        # Efficiency Comparison: Processing Time vs Memory Utilization
-        plt.figure(figsize=(10, 6))
-        plt.scatter(memory_data['Memory Utilization (With EM)'], times_with, color='blue', label='With EM')
-        plt.scatter(memory_data['Memory Utilization (Without EM)'], times_without, color='red', label='Without EM')
-        plt.title('Efficiency Comparison: Processing Time vs Memory Utilization')
-        plt.xlabel('Memory Utilization')
-        plt.ylabel('Processing Time (s)')
-        plt.legend()
-        plt.savefig('outputs/plots/efficiency_comparison.png')
-        plt.close()
-
-    def save_detailed_log():
-        """Save detailed analysis log"""
-        with open(f'outputs/logs/experiment_log.txt', 'w') as f:
-            f.write("=== Experiment Results ===\n\n")
-
-            # Overall metrics
-            f.write("Overall Metrics:\n")
-            f.write(f"Success Rate (With EM): {analysis['overall_success_rate']['with_em']:.2%}\n")
-            f.write(f"Success Rate (Without EM): {analysis['overall_success_rate']['without_em']:.2%}\n")
-            f.write(f"Avg Processing Time (With EM): {analysis['processing_time']['with_em']:.4f}s\n")
-            f.write(f"Avg Processing Time (Without EM): {analysis['processing_time']['without_em']:.4f}s\n\n")
-
-            # Category Performance
-            f.write("Performance by Category:\n")
-            for category, perf in analysis['category_performance'].items():
-                f.write(f"{category}:\n")
-                f.write(f"  With EM: {perf['with_em']:.2%}\n")
-                f.write(f"  Without EM: {perf['without_em']:.2%}\n")
-
-            # Detailed Results
-            f.write("\nDetailed Test Case Results:\n")
-            for i, (with_r, without_r) in enumerate(zip(results_with, results_without)):
-                f.write(f"\nTest Case {i + 1}: {with_r['test_case']['word']}\n")
-                f.write(f"Category: {with_r['test_case']['category']}\n")
-                f.write(f"Pattern Group: {with_r['test_case'].get('pattern_group', 'N/A')}\n")
-                f.write(f"Frequency: {with_r['test_case'].get('frequency', 'N/A')}\n")
-                f.write("With EM:\n")
-                f.write(f"  Success: {with_r['result']['success']}\n")
-                f.write(f"  Processing Time: {with_r['result']['processing_time']:.4f}s\n")
-                if 'memory_stats' in with_r['result']:
-                    f.write(f"  Memory Stats: {with_r['result']['memory_stats']}\n")
-                f.write("Without EM:\n")
-                f.write(f"  Success: {without_r['result']['success']}\n")
-                f.write(f"  Processing Time: {without_r['result']['processing_time']:.4f}s\n")
-
-    # Execute both functions
-    plot_and_save_detailed_results()
-    save_detailed_log()
+def run_sweep(grid: Dict[str, Tuple[float, ...]], contrast: Tuple[str, str], runs: int,
+              workers: int) -> pd.DataFrame:
+    """Repeat one comparison at every combination of the parameter values in `grid`."""
+    condition, reference = contrast
+    rows = []
+    for values in itertools.product(*grid.values()):
+        setting = dict(zip(grid, values))
+        jobs = [(seed, c, Parameters(**setting)) for seed in range(runs) for c in contrast]
+        table = per_run(run_jobs(jobs, workers), [])
+        differences = compare(table, condition, reference)
+        row = dict(setting)
+        for metric in ("ambiguous_meaning_accuracy", "number_accuracy", "time"):
+            for name in (reference, condition):
+                row[f"{metric}_{name}"] = table.loc[name][metric].mean()
+            row[f"{metric}_difference"] = differences[metric]["mean"]
+            row[f"{metric}_ci_low"], row[f"{metric}_ci_high"] = differences[metric]["ci95"]
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
-def main():
-    # Run experiments
-    results_with = run_experiment(with_episodic_memory=True)
-    results_without = run_experiment(with_episodic_memory=False)
+def format_report(summary: Dict[str, Any]) -> str:
+    """Markdown tables of the results. No interpretation is written here."""
+    def cell(e):
+        return f"{e['mean']:.3f} [{e['ci95'][0]:.3f}, {e['ci95'][1]:.3f}]"
 
-    # Analyze results
-    analysis = analyze_results(results_with, results_without)
+    def table(corner, columns, rows):
+        body = ["| " + " | ".join([str(label), *cells]) + " |" for label, cells in rows]
+        return ["", "| " + " | ".join([corner, *columns]) + " |", "|---" * (len(columns) + 1) + "|", *body, ""]
 
-    # Format the overall results into a prompt
-    overall_prompt = format_overall_results(results_with, results_without, analysis)
+    conditions, differences = summary["conditions"], summary["differences"]
+    lines = [
+        "# Experiment results", "",
+        f"{summary['design']['runs']} simulated runs per condition. "
+        "Means with bootstrap 95% intervals across runs.",
+        "The intervals describe simulation noise only. These are model results, not human data.", "",
+        "## Overall",
+        *table("Metric", CONDITIONS, [
+            (label, [cell(conditions[c]["overall"][m]) for c in CONDITIONS]) for m, label in METRICS.items()]),
+        "## Differences (paired by run)",
+        *table("Contrast", METRICS.values(), [
+            (name, [cell(d["overall"][m]) for m in METRICS]) for name, d in differences.items()]),
+    ]
+    for metric in ("ambiguous_meaning_accuracy", "time"):
+        lines += [
+            f"## {METRICS[metric]} by block", "",
+            f"Block {LEARNING_BLOCKS + 1} follows a simulated 24-hour pause.",
+            *table("Block", CONDITIONS, [
+                (b, [cell(conditions[c]["by_block"][b][metric]) for c in CONDITIONS])
+                for b in conditions[BASELINE]["by_block"]]),
+        ]
+    for metric, label in (("meaning_accuracy", "Meaning accuracy"), ("number_accuracy", "Agreement accuracy")):
+        lines += [f"## {label} by category", *table("Category", CONDITIONS, [
+            (k, [cell(conditions[c]["by_category"][k][metric]) for c in CONDITIONS])
+            for k in conditions[BASELINE]["by_category"]])]
+    sources = []
+    for name, data in conditions.items():
+        precision = data["episodic_precision"]
+        sources.append((name, [f"{data['answer_source'][s]:.3f}" for s in SOURCES]
+                        + ["n/a" if precision is None else f"{precision:.3f}"]))
+    lines += ["## Where answers came from", *table("Condition", [*SOURCES, "precision of episodes"], sources)]
+    return "\n".join(lines).rstrip() + "\n"
 
-    # Query the LLM for analysis
-    llm_analysis = query_openai(overall_prompt)
 
-    # Save results and LLM analysis
-    save_experiment_results(results_with, results_without, analysis, llm_analysis)
+def plot(summary: Dict[str, Any], path: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
 
-    # Print analysis to console
-    print("\nDetailed Analysis:")
-    print(f"Overall Success Rate:")
-    print(f"  With EM: {analysis['overall_success_rate']['with_em'] * 100:.2f}%")
-    print(f"  Without EM: {analysis['overall_success_rate']['without_em'] * 100:.2f}%")
-    print(f"\nAverage Processing Time:")
-    print(f"  With EM: {analysis['processing_time']['with_em']:.4f}s")
-    print(f"  Without EM: {analysis['processing_time']['without_em']:.4f}s")
-    print("\nPerformance by Category:")
-    for category, perf in analysis['category_performance'].items():
-        print(f"  {category}:")
-        print(f"    With EM: {perf['with_em'] * 100:.2f}%")
-        print(f"    Without EM: {perf['without_em'] * 100:.2f}%")
+    # The no-context control is in the report; five lines would hide each other.
+    shown = {
+        BASELINE: ("Baseline", "#257de0", "o"),
+        EPISODIC: ("Episodic", "#f47230", "s"),
+        SPREADING: ("Spreading", "#00b894", "D"),
+        EPISODIC_SPREADING: ("Episodic + spreading", "#f2a600", "^"),
+    }
+    ink, muted = "#191919", "#666666"
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), facecolor="#ffffff")
+    panels = (("ambiguous_meaning_accuracy", "Meaning accuracy on ambiguous words", (0, 1.05)),
+              ("time", "Simulated response time, all words (s)", (0, None)))
+    for axis, (metric, title, limits) in zip(axes, panels):
+        for condition, (label, color, marker) in shown.items():
+            blocks = summary["conditions"][condition]["by_block"]
+            x = np.array([int(b) for b in blocks], dtype=float)
+            y = np.array([blocks[b][metric]["mean"] for b in blocks])
+            ci = np.array([blocks[b][metric]["ci95"] for b in blocks])
+            axis.errorbar(x, y, yerr=[y - ci[:, 0], ci[:, 1] - y], color=color, linewidth=2,
+                          marker=marker, markersize=8, markeredgecolor="#ffffff",
+                          linestyle="--" if condition == EPISODIC_SPREADING else "-",
+                          elinewidth=1.2, label=label)
+        axis.axvline(LEARNING_BLOCKS + 0.5, color="#c2c2c2", linewidth=1, linestyle="--")
+        axis.text(LEARNING_BLOCKS + 0.45, 0.03, "24 h pause", transform=axis.get_xaxis_transform(),
+                  ha="right", color=muted, fontsize=9)
+        axis.set_title(title, loc="left", color=ink, fontsize=11)
+        axis.set_xlabel("Block", color=muted)
+        axis.set_ylim(*limits)
+        axis.set_facecolor("#ffffff")
+        axis.grid(axis="y", color="#e7e7e7", linewidth=0.8)
+        axis.set_axisbelow(True)
+        axis.tick_params(colors=muted, length=0)
+        for side in ("top", "right", "left"):
+            axis.spines[side].set_visible(False)
+        axis.spines["bottom"].set_color("#c2c2c2")
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="lower center", ncol=len(shown), frameon=False, labelcolor=ink)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
 
-    print("\nLLM Analysis:")
-    print(llm_analysis)
 
-    print("\nResults and visualizations saved in outputs directory.")
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--runs", type=int, default=200, help="simulated runs per condition")
+    parser.add_argument("--sweep", action="store_true", help="also run the parameter sweeps")
+    parser.add_argument("--sweep-runs", type=int, default=20, help="runs per condition and sweep cell")
+    parser.add_argument("--workers", type=int, default=os.cpu_count())
+    parser.add_argument("--out", type=Path, default=Path("outputs"))
+    parser.add_argument("--llm-analysis", action="store_true", help="add LLM commentary (OPENAI_API_KEY)")
+    args = parser.parse_args()
+    if min(args.runs, args.sweep_runs) < 2:
+        parser.error("at least 2 runs are needed to estimate an interval")
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    parameters = Parameters()
+    trials = run_jobs([(s, c, parameters) for s in range(args.runs) for c in CONDITIONS], args.workers)
+    trials.to_csv(args.out / "trials.csv", index=False)
+    summary = {
+        "design": {
+            "runs": args.runs, "items": len(load_items()), "learning_blocks": LEARNING_BLOCKS,
+            "inter_trial_seconds": INTER_TRIAL_SECONDS, "retention_seconds": RETENTION_SECONDS,
+            "parameters": parameters.as_dict(), "pyactr": version("pyactr"), "numpy": version("numpy"),
+        },
+        **summarise(trials),
+    }
+    (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    report = format_report(summary)
+    (args.out / "report.md").write_text(report, encoding="utf-8")
+    plot(summary, args.out / "results.png")
+    print(report)
+
+    if args.sweep:
+        for name, grid, contrast in (("sweep", SWEEP, MAIN_CONTRAST),
+                                     ("sweep_association", ASSOCIATION_SWEEP, SPREADING_CONTRAST)):
+            sweep = run_sweep(grid, contrast, args.sweep_runs, args.workers)
+            sweep.to_csv(args.out / f"{name}.csv", index=False, float_format="%.4f")
+            print(sweep.to_string(index=False, float_format="%.3f"))
+
+    if args.llm_analysis:
+        from modules.openai_client import query_openai
+        (args.out / "llm_analysis.md").write_text(query_openai(report) + "\n", encoding="utf-8")
+
+    print(f"Results saved in {args.out}/")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
