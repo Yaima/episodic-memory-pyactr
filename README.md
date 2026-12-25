@@ -41,7 +41,7 @@ Against the baseline, the accuracy gain held in all 27 settings of the [paramete
 - **The size of the gain follows from the design.** Contexts are repeated exactly, and only episodes store them. The result shows that the mechanism works and what it costs. It does not show how large the effect would be in people.
 - **Episodes do not generalise to new contexts.** The agent matches context labels exactly.
 - **The links used by spreading activation were assigned, not measured.** Each ambiguous meaning is linked to one context, all with equal strength.
-- **Whether episodic memory explains such effects in people is debated.** Rodd et al. (2013) argued against an episodic account of word-meaning priming. Gaskell et al. (2019) argued for one based on context.
+- **Whether episodic memory explains such effects in people is debated.** Rodd et al. (2013) argued against an episodic account of word-meaning priming. Gaskell et al. (2019) proposed that each encounter temporarily binds a word to its context.
 
 ## How it works
 
@@ -60,10 +60,10 @@ Each run has 25 items, shown in random order in each of 6 blocks. A 24-hour paus
 | Parameter | Value | Source |
 |---|---|---|
 | Decay *d* | 0.5 | Recommended value, ACT-R tutorial, unit 4 |
-| Activation noise *s* | 0.25 | Typical value, Taatgen, Lebiere and Anderson, "Modeling paradigms in ACT-R" |
+| Activation noise *s* | 0.25 | Typical value, Taatgen, Lebiere and Anderson (2005). Anderson et al. (2004) give about 0.4, so it is also swept from 0.1 to 0.5 |
 | Rule firing | 0.05 s | ACT-R and pyactr default |
 | Association strength *S* | 1.6 | Fan-effect model, ACT-R tutorial, unit 5. The tutorial recommends no value, so it is also swept from 1 to 5 |
-| Latency factor *F* | 0.35·e^τ | General relation given by Brasoveanu (ACT-R handout) |
+| Latency factor *F* | 0.35·e^τ | General relation, Anderson et al. (2004) |
 | Retrieval threshold *τ* | −5 | **Our choice.** Below the prior activation of every known word (lowest: −4.11) |
 | Time between trials | 5 s | **Our choice** |
 | Lifetime exposure | 112.5 million words in 15 years | Brasoveanu and Dotlačil (2020), ch. 7 |
@@ -119,7 +119,7 @@ cd paper && pdflatex paper.tex
 
 - ACT-R Research Group. *ACT-R Tutorial*, units 4 and 5. http://act-r.psy.cmu.edu/
 - Berko, J. (1958). The child's learning of English morphology. *Word, 14*(2–3), 150–177. https://doi.org/10.1080/00437956.1958.11659661
-- Brasoveanu, A. *Intro to the ACT-R subsymbolic level for declarative memory* (handout). https://people.ucsc.edu/~abrsvn/ACT-R_subsymbolic_3.pdf
+- Anderson, J. R., Bothell, D., Byrne, M. D., Douglass, S., Lebiere, C., & Qin, Y. (2004). An integrated theory of the mind. *Psychological Review, 111*(4), 1036–1060. https://doi.org/10.1037/0033-295X.111.4.1036
 - Brasoveanu, A., & Dotlačil, J. (2020). *Computational Cognitive Modeling and Linguistic Theory*. Springer. https://doi.org/10.1007/978-3-030-31846-8
 - Fellbaum, C. (Ed.) (1998). *WordNet: An Electronic Lexical Database*. MIT Press.
 - Gaskell, M. G., Cairney, S. A., & Rodd, J. M. (2019). Contextual priming of word meanings is stabilized over sleep. *Cognition, 182*, 109–126. https://doi.org/10.1016/j.cognition.2018.09.007
@@ -127,7 +127,7 @@ cd paper && pdflatex paper.tex
 - Rodd, J. M., Lopez Cutrin, B., Kirsch, H., Millar, A., & Davis, M. H. (2013). Long-term priming of the meanings of ambiguous words. *Journal of Memory and Language, 68*(2), 180–198. https://doi.org/10.1016/j.jml.2012.08.002
 - Speer, R. (2022). *rspeer/wordfreq: v3.0* [Software]. https://doi.org/10.5281/zenodo.7199437
 - Taatgen, N. A., & Anderson, J. R. (2002). Why do children learn to say "broke"? *Cognition, 86*(2), 123–155. https://www.ai.rug.nl/~niels/publications/Past-Tense-published.pdf
-- Taatgen, N. A., Lebiere, C., & Anderson, J. R. Modeling paradigms in ACT-R. https://www.ai.rug.nl/~niels/publications/taatgenLebiereAnderson.pdf
+- Taatgen, N. A., Lebiere, C., & Anderson, J. R. (2005). Modeling paradigms in ACT-R. In R. Sun (Ed.), *Cognition and Multi-Agent Interaction* (pp. 29–52). Cambridge University Press. https://doi.org/10.1017/CBO9780511610721.003
 - Tulving, E. (2002). Episodic memory: From mind to brain. *Annual Review of Psychology, 53*, 1–25. https://doi.org/10.1146/annurev.psych.53.100901.135114
 
 ## Contact
