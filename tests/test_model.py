@@ -10,8 +10,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from main import load_items, simulate  # noqa: E402
-from models.agent_model import (BASELINE, CONDITIONS, EPISODIC, AgentModel, Parameters,  # noqa: E402
-                                prior_activation, sense_share)
+from models.agent_model import (BASELINE, CONDITIONS, EPISODIC, SPREADING, AgentModel,  # noqa: E402
+                                Parameters, prior_activation, sense_share)
 
 QUIET = Parameters(noise=0.0)
 ITEMS = load_items()
@@ -96,6 +96,31 @@ def test_every_condition_learns_new_words(condition):
     agent.run_trial(item("pidia"))
     agent.wait(5)
     assert agent.run_trial(item("pidia"))["number_correct"]
+
+
+def test_context_spreads_activation_to_the_related_sense_only():
+    """The related sense gains S - ln(2): its topic fills one slot in memory."""
+    aviation, financial = item("bank", "aviation"), item("bank", "financial")
+    gain = QUIET.association - math.log(2)
+    rival = max(prior_activation(i, 0.5) for i in ITEMS if i["form"] == "bank")
+
+    weak = AgentModel(ITEMS, SPREADING, QUIET).run_trial(aviation)
+    assert prior_activation(aviation, 0.5) + gain < rival
+    assert not weak["meaning_correct"]  # 0.9 cannot overcome a rare sense
+
+    strong = Parameters(noise=0.0, association=5.0)
+    assert AgentModel(ITEMS, SPREADING, strong).run_trial(aviation)["meaning_correct"]
+
+    related = AgentModel(ITEMS, SPREADING, QUIET).run_trial(financial)
+    activation = prior_activation(financial, 0.5) + gain
+    expected = 0.1 + QUIET.resolved_latency_factor * math.exp(-activation)
+    assert related["meaning_correct"]
+    assert related["time"] == pytest.approx(expected, abs=2e-4)
+
+
+def test_spreading_does_not_touch_words_without_a_topic():
+    times = [AgentModel(ITEMS, c, QUIET).run_trial(item("cat"))["time"] for c in (BASELINE, SPREADING)]
+    assert times[0] == times[1]
 
 
 def test_priors():
