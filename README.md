@@ -37,11 +37,36 @@ Against the baseline, the accuracy gain held in all 27 settings of the [paramete
 
 ### What this does not show
 
-- **These are simulations, not human data.** The model was not fitted to any human results. The intervals describe simulation noise only.
+- **The learning experiment is a simulation.** It has no human counterpart, and where the model could be tested against people it did not match them (see below). The intervals describe simulation noise only.
 - **The size of the gain follows from the design.** Contexts are repeated exactly, and only episodes store them. The result shows that the mechanism works and what it costs. It does not show how large the effect would be in people.
 - **Episodes do not generalise to new contexts.** The agent matches context labels exactly.
 - **The links used by spreading activation were assigned, not measured.** Each ambiguous meaning is linked to one context, all with equal strength.
 - **Whether episodic memory explains such effects in people is debated.** Rodd et al. (2013) argued against an episodic account of word-meaning priming. Gaskell et al. (2019) proposed that each encounter temporarily binds a word to its context.
+
+## Comparison with human data
+
+In word-meaning priming studies, people hear a sentence that uses an ambiguous word in its less common meaning, and are later tested on the word alone. [human_comparison.py](human_comparison.py) runs the models through two published studies and compares the rise in primed-meaning responses, in percentage points.
+
+| Delay | People | Lexicon only | Episodes tried first | Episodes compete with lexicon |
+|---|---|---|---|---|
+| 1 min | 15.0 | 37.5 | 79.8 | 39.5 |
+| 20 min | 8.2 | 15.7 | 79.6 | 17.5 |
+| 40 min | 7.8 | 12.2 | 78.8 | 13.2 |
+| 15 min | 2 to 10 | 18.8 | 74.6 | 18.7 |
+| 2 h | 1 (awake), 4 (slept) | 8.4 | 68.4 | 9.3 |
+| 12 h | 2 (awake), 8 (slept) | 4.6 | 17.5 | 4.1 |
+| 24 h | 3 (awake first), 10 (slept first) | 3.0 | 7.9 | 2.0 |
+
+The first three rows are from Rodd et al. (2016), Experiment 2, and the rest from Gaskell et al. (2019).
+
+![Priming in people and in the models](results/human.png)
+
+- **No model matches people at the standard parameters.** All of them predict too much priming in the first hour. Predicting no priming at all has a smaller error (7.5 points) than any of them (10.7, 58.5 and 11.2).
+- **Trying episodes first fails badly.** The agent follows a single experience almost completely, while people shift only slightly. The error is at least 33 points in all 36 parameter settings tested.
+- **The other two fade over hours, as people do,** but in the first hour their priming is about 1.5 to 3 times as strong. Slower decay (0.4) brings their error down to 3.6, but that value was found by looking at the human data, so it is not a test.
+- **No model explains the effect of sleep.**
+
+Only the *unprimed* human rate is used to set up the models. The human values are published group averages, listed with their sources in [human/priming.json](human/priming.json). The 15-minute delay is our estimate from the procedure in Gaskell et al. Full tables are in [results/human_report.md](results/human_report.md).
 
 ## How it works
 
@@ -100,6 +125,12 @@ Reproduce everything in `results/`, including the sweeps (about 4 minutes on 4 c
 python main.py --sweep --out results
 ```
 
+Compare the models with the human results (about 3 minutes on 4 cores):
+
+```bash
+python human_comparison.py --out results
+```
+
 Run the tests:
 
 ```bash
@@ -125,6 +156,7 @@ cd paper && pdflatex paper.tex
 - Gaskell, M. G., Cairney, S. A., & Rodd, J. M. (2019). Contextual priming of word meanings is stabilized over sleep. *Cognition, 182*, 109–126. https://doi.org/10.1016/j.cognition.2018.09.007
 - Logan, G. D. (1988). Toward an instance theory of automatization. *Psychological Review, 95*(4), 492–527. https://doi.org/10.1037/0033-295X.95.4.492
 - Rodd, J. M., Lopez Cutrin, B., Kirsch, H., Millar, A., & Davis, M. H. (2013). Long-term priming of the meanings of ambiguous words. *Journal of Memory and Language, 68*(2), 180–198. https://doi.org/10.1016/j.jml.2012.08.002
+- Rodd, J. M., Cai, Z. G., Betts, H. N., Hanby, B., Hutchinson, C., & Adler, A. (2016). The impact of recent and long-term experience on access to word meanings: Evidence from large-scale internet-based experiments. *Journal of Memory and Language, 87*, 16–37. https://doi.org/10.1016/j.jml.2015.10.006
 - Speer, R. (2022). *rspeer/wordfreq: v3.0* [Software]. https://doi.org/10.5281/zenodo.7199437
 - Taatgen, N. A., & Anderson, J. R. (2002). Why do children learn to say "broke"? *Cognition, 86*(2), 123–155. https://www.ai.rug.nl/~niels/publications/Past-Tense-published.pdf
 - Taatgen, N. A., Lebiere, C., & Anderson, J. R. (2005). Modeling paradigms in ACT-R. In R. Sun (Ed.), *Cognition and Multi-Agent Interaction* (pp. 29–52). Cambridge University Press. https://doi.org/10.1017/CBO9780511610721.003
