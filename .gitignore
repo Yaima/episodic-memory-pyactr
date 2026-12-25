@@ -51,7 +51,7 @@ build/
 !/results/sweep*.csv
 
 # Corrected paper
-!/paper/revised/*.pdf
-!/paper/revised/*.png
-/paper/revised/*.aux
-/paper/revised/*.out
+!/paper/*.pdf
+!/paper/*.png
+/paper/*.aux
+/paper/*.out
