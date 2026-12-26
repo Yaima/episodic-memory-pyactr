@@ -8,7 +8,7 @@ The agent is built with [pyactr](https://github.com/jakdot/pyactr), a Python imp
 
 The paper is [paper/paper.pdf](paper/paper.pdf).
 
-> **This is a corrected version.** The [original paper](https://github.com/Yaima/episodic-memory-pyactr/blob/fd988be278330027b5a3073869ab89ef823a9e2d/paper/Final_Report.pdf) reported a 45% speedup and 100% accuracy, which came from errors in the original code. [paper/ERRATA.md](paper/ERRATA.md) explains each one.
+> **This is a corrected version.** The [original paper](https://github.com/Yaima/episodic-memory-pyactr/blob/fd988be278330027b5a3073869ab89ef823a9e2d/paper/Final_Report.pdf) reported a 45% speedup and 100% accuracy, which came from errors in the original code. The paper lists the main ones.
 
 ## Findings
 
