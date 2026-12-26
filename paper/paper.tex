@@ -275,9 +275,9 @@ The human data argue against the way episodes are used here. An agent that alway
 
 \section{Corrections to the Earlier Version}
 \label{sec:corrections}
-The main errors are listed here. The errata file in the repository (\texttt{ERRATA.md}) has the full list and the checks behind it.
+The main errors in the earlier version were:
 \begin{itemize}
-\item \textbf{Accuracy.} The goal chunk already held the correct answer. With every lexical entry deliberately made wrong, the earlier baseline still scored 32 of 32.
+\item \textbf{Accuracy.} The goal chunk already held the correct answer, and so did the word chunk added just before each trial. With every lexical entry deliberately made wrong, the earlier baseline still scored 32 of 32.
 \item \textbf{Processing time.} A baseline rule fired repeatedly until the simulator's one-second limit. With only that rule fixed, the baseline was the faster condition. The measure was also computer time, not simulated time.
 \item \textbf{Use of episodes.} Retrieval requests for episodes usually returned word chunks, because pyactr does not check chunk types. In one run of 32 trials, one retrieval returned an episode.
 \item \textbf{Retrieval accuracy.} The reported values were a running count of retrieved episodes divided by the number of searches. They did not measure accuracy.
